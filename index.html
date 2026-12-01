@@ -561,9 +561,9 @@
                             </select>
                         </div>
 
-                        <div id="live-sync-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl text-[11px] sm:text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                            <span id="live-sync-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-                            <span id="live-sync-text" class="max-w-[110px] sm:max-w-none truncate">โหมดออฟไลน์</span>
+                        <div id="live-sync-pill" onclick="pullDataFromGoogleSheets(false)" title="แตะเพื่อซิงค์ข้อมูลล่าสุดจาก Google Sheets ทันที" class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl text-[11px] sm:text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            <span id="live-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <span id="live-sync-text" class="max-w-[120px] sm:max-w-none truncate">Sheets Auto-Sync</span>
                         </div>
 
                         <div id="auth-controls" class="flex items-center gap-1.5"></div>
@@ -630,10 +630,13 @@
                                 ระบบประเมินการปฏิบัติหน้าที่ครูที่ปรึกษา
                             </h2>
                             <p class="text-xs sm:text-base text-slate-600 mt-1.5 leading-relaxed">
-                                ครอบคลุมการตรวจสอบสถิติการเข้าแถวตอนเช้า, การส่งรายงานสถิติรายเดือน และการติดตามนักเรียนขาดเรียนติดต่อกันเกิน 5 วัน คำนวณคะแนนรูบริกอัตโนมัติและซิงค์ขึ้น Google Sheets ทันที
+                                ครอบคลุมการตรวจสอบสถิติการเข้าแถวตอนเช้า (4 ครั้ง/เดือน), การส่งรายงานสถิติรายเดือน และการติดตามนักเรียนขาดเรียนติดต่อกันเกิน 5 วัน ซิงค์ข้อมูลตรงกันทุกอุปกรณ์แบบเรียลไทม์
                             </p>
                         </div>
                         <div class="flex flex-wrap gap-2.5 shrink-0">
+                            <button onclick="pullDataFromGoogleSheets(false)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-md transition">
+                                <i data-lucide="refresh-cw" class="w-4 h-4"></i> ดึงข้อมูลล่าสุดจาก Sheets
+                            </button>
                             <button onclick="switchTab('evaluation'); setEvalDomain(1); setTimeout(() => openAlertReportModal(), 100);" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-md transition">
                                 <i data-lucide="bell-ring" class="w-4 h-4"></i> พิมพ์ / โหลดภาพแจ้งเตือน (A4)
                             </button>
@@ -652,9 +655,9 @@
                     </h3>
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                         <div class="rounded-2xl p-4 bg-sky-50/70 border border-sky-100 text-xs space-y-1.5">
-                            <span class="px-2.5 py-0.5 rounded-lg font-bold bg-sky-100 text-sky-800">ด้านที่ 1: เช็คชื่อเข้าแถวตอนเช้า (5 คะแนน)</span>
-                            <p class="text-slate-600 pt-1">• ขาด 0 ครั้ง = <strong>5 คะแนน</strong> | 1–5 ครั้ง = <strong>4 คะแนน</strong></p>
-                            <p class="text-slate-600">• 6–10 ครั้ง = <strong>3 คะแนน</strong> | 11–15 ครั้ง = <strong>2 คะแนน</strong> | ≥16 ครั้ง = <strong>1 คะแนน</strong></p>
+                            <span class="px-2.5 py-0.5 rounded-lg font-bold bg-sky-100 text-sky-800">ด้านที่ 1: เช็คชื่อเข้าแถวตอนเช้า (4 ครั้ง/เดือน • 5 คะแนน)</span>
+                            <p class="text-slate-600 pt-1">• ครบ 16 ครั้ง (ขาด 0) = <strong>5 คะแนน</strong> | ขาด 1–4 ครั้ง = <strong>4 คะแนน</strong></p>
+                            <p class="text-slate-600">• ขาด 5–8 ครั้ง = <strong>3 คะแนน</strong> | ขาด 9–12 ครั้ง = <strong>2 คะแนน</strong> | ≥13 ครั้ง = <strong>1 คะแนน</strong></p>
                         </div>
                         <div class="rounded-2xl p-4 bg-purple-50/70 border border-purple-100 text-xs space-y-1.5">
                             <span class="px-2.5 py-0.5 rounded-lg font-bold bg-purple-100 text-purple-800">ด้านที่ 2: ส่งสถิติการมาเรียนรายเดือน (5 คะแนน)</span>
@@ -688,7 +691,7 @@
                             <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0"><i data-lucide="sun" class="w-5 h-5"></i></div>
                             <div>
                                 <h3 class="font-bold text-slate-800 text-sm">1. การเช็คชื่อเข้าแถวตอนเช้า</h3>
-                                <p class="text-xs text-slate-500">เลือกวันที่ตรวจและแนบไฟล์ PS School</p>
+                                <p class="text-xs text-slate-500">เช็ค 4 ครั้ง/เดือน (16 ครั้ง/เทอม) & ระบุวันค้าง</p>
                             </div>
                         </button>
                         <button onclick="setEvalDomain(2)" id="domain-card-2" class="text-left p-3.5 rounded-2xl border-2 transition flex items-start gap-3">
@@ -920,11 +923,11 @@
                         <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
                             <div>
                                 <h3 class="text-base sm:text-lg font-bold text-slate-800">ตั้งค่าและติดตั้งฐานข้อมูล Google Sheets & Drive ในครั้งเดียว</h3>
-                                <p class="text-xs text-slate-500">ระบบซิงค์ข้อมูลอัตโนมัติแบบเรียลไทม์ทุกครั้งที่มีการแก้ไข</p>
+                                <p class="text-xs text-slate-500">ระบบซิงค์ข้อมูลอัตโนมัติแบบเรียลไทม์ทุกครั้งที่มีการแก้ไข และเปลี่ยนเส้นทางใหม่ได้ตลอดเวลา</p>
                             </div>
                             <div id="cloud-connection-badge" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
                                 <i data-lucide="cloud" class="w-4 h-4 text-indigo-600"></i>
-                                <span id="cloud-status-text">พร้อมเชื่อมต่อ Google Sheets</span>
+                                <span id="cloud-status-text">เชื่อมต่อ Google Sheets พร้อมใช้งาน</span>
                             </div>
                         </div>
 
@@ -932,7 +935,10 @@
                             <div class="md:col-span-2 p-4 rounded-2xl bg-indigo-50/60 border border-indigo-200/70 space-y-2">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <label class="text-xs sm:text-sm font-bold text-indigo-950">1. Google Apps Script Web App URL</label>
-                                    <button type="button" onclick="testGoogleSheetConnection()" class="text-xs font-semibold text-indigo-700 bg-white px-3 py-1.5 rounded-xl border border-indigo-200">ทดสอบการเชื่อมต่อ</button>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" onclick="resetToDefaultCloudConfig()" class="text-xs font-semibold text-slate-600 bg-white px-3 py-1.5 rounded-xl border border-slate-200">คืนค่าลิงก์เริ่มต้น</button>
+                                        <button type="button" onclick="testGoogleSheetConnection()" class="text-xs font-semibold text-indigo-700 bg-white px-3 py-1.5 rounded-xl border border-indigo-200">ทดสอบการเชื่อมต่อ</button>
+                                    </div>
                                 </div>
                                 <input type="url" id="cfg-script-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
                                     class="w-full rounded-xl border border-indigo-200 bg-white px-3.5 py-2.5 text-xs font-mono text-slate-700">
@@ -979,7 +985,7 @@
                             <div class="md:col-span-2 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-teal-50 via-cyan-50 to-sky-50 border border-teal-200/90 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                                 <div>
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-600 text-white">Schema v2.5</span>
+                                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-600 text-white">Schema v2.6</span>
                                         <h4 class="text-sm sm:text-base font-bold text-teal-950">อัปเกรดโครงสร้างฐานข้อมูลเมื่อมีการพัฒนาโปรแกรมใหม่</h4>
                                     </div>
                                     <p class="text-xs text-teal-800 mt-1">ตรวจสอบและเพิ่มแท็บ/คอลัมน์ใหม่ใน Google Sheets อัตโนมัติ <strong class="underline">โดยไม่กระทบข้อมูลเดิมที่มีอยู่</strong> พร้อมอัปเดตโครงสร้างข้อมูลในเครื่องให้เป็นปัจจุบัน</p>
@@ -990,12 +996,12 @@
                             </div>
 
                             <div class="md:col-span-2 p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200/80 flex flex-wrap items-center justify-between gap-2">
-                                <p class="text-xs font-bold text-emerald-900">การซิงค์ข้อมูล & แชร์การตั้งค่า</p>
+                                <p class="text-xs font-bold text-emerald-900">การซิงค์ข้อมูล & เปลี่ยนเส้นทางชีต</p>
                                 <div class="flex flex-wrap items-center gap-2">
                                     <button type="button" onclick="copyShareableConfigLink()" class="px-3 py-2 rounded-xl bg-white text-indigo-800 border border-indigo-200 text-xs font-bold">คัดลอกลิงก์ตั้งค่า</button>
-                                    <button type="button" onclick="pullDataFromGoogleSheets()" class="px-3 py-2 rounded-xl bg-white text-sky-800 border border-sky-200 text-xs font-bold">ดึงข้อมูลจาก Sheets</button>
+                                    <button type="button" onclick="pullDataFromGoogleSheets(false)" class="px-3 py-2 rounded-xl bg-white text-sky-800 border border-sky-200 text-xs font-bold">ดึงข้อมูลจาก Sheets</button>
                                     <button type="button" onclick="pushDataToGoogleSheets()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">บันทึกขึ้น Sheets</button>
-                                    <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">บันทึกค่าในเครื่อง</button>
+                                    <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">บันทึกเปลี่ยนเส้นทาง</button>
                                 </div>
                             </div>
                         </form>
@@ -1074,6 +1080,15 @@
 
     <!-- Application Logic -->
     <script>
+        // ค่าเริ่มต้นการเชื่อมต่อ Google Sheets & Apps Script (ใช้ได้ทันทีทุกอุปกรณ์ และแก้ไขเปลี่ยนเส้นทางได้ในเมนู Admin)
+        const DEFAULT_CLOUD_CONFIG = {
+            scriptUrl: "https://script.google.com/macros/s/AKfycbyqtQC2gu4CojOvif0DI6rR-02e0fh1NBTfjq0xtdv0QJWg46TAODMj7a5z2UIETh8v4w/exec",
+            sheetId: "1l80iQ02wavPJtRo0jHEJbZwc3GTJax2Jg_Zoy6n8nHU",
+            driveFolderId: "",
+            driveFolderName: "",
+            drivePath: "/ระบบสถิติ-ครูที่ปรึกษา/ฐานข้อมูลหลักฐาน"
+        };
+
         const POSITIONS = ["ครูผู้ช่วย", "ครู (คศ.1)", "ครูชำนาญการ (คศ.2)", "ครูชำนาญการพิเศษ (คศ.3)", "ครูเชี่ยวชาญ (คศ.4)", "ครูอัตราจ้าง"];
         const GRADE_CONFIG = [
             { grade: "ม.1", rooms: 11 }, { grade: "ม.2", rooms: 11 }, { grade: "ม.3", rooms: 11 },
@@ -1091,12 +1106,13 @@
             advisorViewMode: window.innerWidth < 768 ? "card" : "table",
             evalDomain: 1,
             selectedEvalDate: new Date().toISOString().split("T")[0],
+            selectedDomain1Month: 1,
             selectedDomain3Month: 1,
             weeklyEvidence: {},
             latestAiScan: null,
             latestDomain3AiScan: null,
             auth: { isLoggedIn: false, role: "admin", password: "1234" },
-            config: { sheetId: "", scriptUrl: "", driveFolderId: "", driveFolderName: "", drivePath: "/ระบบสถิติ-ครูที่ปรึกษา/ฐานข้อมูลหลักฐาน" },
+            config: { ...DEFAULT_CLOUD_CONFIG },
             termsData: {}
         };
 
@@ -1119,19 +1135,19 @@
             const label = document.getElementById("live-sync-text");
             if (!pill || !dot || !label) return;
             if (status === "syncing") {
-                pill.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl text-[11px] sm:text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200";
+                pill.className = "cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl text-[11px] sm:text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200";
                 dot.className = "w-2 h-2 rounded-full bg-amber-500 animate-ping";
-                label.textContent = text || "กำลังบันทึก...";
+                label.textContent = text || "กำลังซิงค์...";
             } else if (status === "synced") {
-                pill.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl text-[11px] sm:text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200";
+                pill.className = "cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl text-[11px] sm:text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200";
                 dot.className = "w-2 h-2 rounded-full bg-emerald-500";
                 label.textContent = text || "ซิงค์ล่าสุดแล้ว";
             } else if (status === "error") {
-                pill.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl text-[11px] sm:text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200";
+                pill.className = "cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl text-[11px] sm:text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200";
                 dot.className = "w-2 h-2 rounded-full bg-rose-500";
                 label.textContent = text || "ซิงค์ขัดข้อง";
             } else {
-                pill.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl text-[11px] sm:text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200";
+                pill.className = "cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl text-[11px] sm:text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200";
                 dot.className = "w-2 h-2 rounded-full bg-slate-400";
                 label.textContent = text || "โหมดออฟไลน์";
             }
@@ -1197,6 +1213,8 @@
                     const l1 = SAMPLE_LAST_NAMES[nameIdx % SAMPLE_LAST_NAMES.length]; nameIdx++;
                     const f2 = SAMPLE_FIRST_NAMES[nameIdx % SAMPLE_FIRST_NAMES.length];
                     const l2 = SAMPLE_LAST_NAMES[nameIdx % SAMPLE_LAST_NAMES.length]; nameIdx++;
+                    const initWeekly = Array(16).fill(true);
+                    if (roomName === "ม.1/8") initWeekly[0] = false;
                     classrooms.push({
                         id: `${grade}_${r}`, grade, roomNumber: r, roomName,
                         advisors: [
@@ -1204,6 +1222,7 @@
                             { name: `${f2} ${l2}`, position: POSITIONS[1], isShadow: false },
                             { name: "", position: POSITIONS[0], isShadow: true }
                         ],
+                        domain1Weekly: initWeekly,
                         domain1Records: roomName === "ม.1/8" ? [{ id: "rec_init_1", dateStr: appState.selectedEvalDate, dayNum: "10", note: "ตรวจพบกากบาทสีแดงจาก PS School" }] : [],
                         domain2Months: [true, true, true, true],
                         domain3Months: [true, true, true, true],
@@ -1235,7 +1254,8 @@
         }
         function getCurrentClassrooms() { return getCurrentTermObj().classrooms; }
 
-        function calcDomain1Score(miss) { return miss <= 0 ? 5 : miss <= 5 ? 4 : miss <= 10 ? 3 : miss <= 15 ? 2 : 1; }
+        // เกณฑ์รูบริกด้านที่ 1: 4 ครั้ง/เดือน (รวม 16 ครั้ง/ภาคเรียน)
+        function calcDomain1Score(miss) { return miss <= 0 ? 5 : miss <= 4 ? 4 : miss <= 8 ? 3 : miss <= 12 ? 2 : 1; }
         function calcDomain2Score(arr) {
             const m = 4 - (Array.isArray(arr) ? arr : [true, true, true, true]).filter(Boolean).length;
             return m <= 0 ? 5 : m === 1 ? 4 : m === 2 ? 3 : m === 3 ? 2 : 1;
@@ -1249,7 +1269,12 @@
             return m <= 0 ? 5 : m === 1 ? 4 : m === 2 ? 3 : 1;
         }
         function getRoomScores(room) {
-            const d1Miss = (room.domain1Records || []).length;
+            if (!Array.isArray(room.domain1Weekly) || room.domain1Weekly.length !== 16) {
+                room.domain1Weekly = Array(16).fill(true);
+            }
+            const uncheckedWeeks = room.domain1Weekly.filter(v => !v).length;
+            const dateLogsCount = (room.domain1Records || []).length;
+            const d1Miss = Math.max(uncheckedWeeks, dateLogsCount);
             const s1 = calcDomain1Score(d1Miss), s2 = calcDomain2Score(room.domain2Months), s3 = calcDomain3Score(room);
             return { d1Miss, s1, s2, s3, total: s1 + s2 + s3 };
         }
@@ -1298,6 +1323,11 @@
                     appState = { ...appState, ...parsed };
                     appState.auth.isLoggedIn = false;
                 }
+                // หากในเครื่องยังไม่มี Script URL หรือ Sheet ID ให้ใช้ค่าเริ่มต้นที่ฝังไว้ในโค้ดทันที (รองรับทุกอุปกรณ์)
+                if (!appState.config) appState.config = { ...DEFAULT_CLOUD_CONFIG };
+                if (!appState.config.scriptUrl) appState.config.scriptUrl = DEFAULT_CLOUD_CONFIG.scriptUrl;
+                if (!appState.config.sheetId) appState.config.sheetId = DEFAULT_CLOUD_CONFIG.sheetId;
+
                 const urlParams = new URLSearchParams(window.location.search);
                 if (urlParams.get("scriptUrl")) appState.config.scriptUrl = urlParams.get("scriptUrl").trim();
                 if (urlParams.get("sheetId")) appState.config.sheetId = urlParams.get("sheetId").trim();
@@ -1383,7 +1413,9 @@
                 updateAuthGateUI();
                 renderAuthControls();
                 switchTab(appState.activeTab || "dashboard");
-                showToast("เข้าสู่ระบบประเมินผลสำเร็จ", "success");
+                showToast("เข้าสู่ระบบสำเร็จ กำลังดึงข้อมูลล่าสุดจาก Google Sheets...", "success");
+                // ดึงข้อมูลล่าสุดจาก Google Sheets อัตโนมัติทันทีที่เปิดใช้งานบนคอมพิวเตอร์หรือมือถือ
+                pullDataFromGoogleSheets(true);
             } else {
                 showToast("รหัสผ่านไม่ถูกต้อง (รหัสเริ่มต้นคือ 1234)", "error");
             }
@@ -1562,9 +1594,17 @@
             if (!toolbar) return;
             if (appState.evalDomain === 1) {
                 const ev = appState.weeklyEvidence[appState.selectedEvalDate] || {};
+                const selM1 = appState.selectedDomain1Month || 1;
                 toolbar.innerHTML = `
                     <div class="rounded-2xl p-3.5 bg-sky-50/80 border border-sky-200/70 flex flex-wrap items-center justify-between gap-2.5">
                         <div class="flex flex-wrap items-center gap-2">
+                            <select onchange="appState.selectedDomain1Month=parseInt(this.value,10);saveState(true);renderEvaluationTable();"
+                                class="rounded-xl border border-sky-300 bg-white px-3 py-1.5 text-xs font-bold text-sky-800">
+                                <option value="1" ${selM1 === 1 ? 'selected' : ''}>เดือนที่ 1 (ครั้งที่ 1–4)</option>
+                                <option value="2" ${selM1 === 2 ? 'selected' : ''}>เดือนที่ 2 (ครั้งที่ 5–8)</option>
+                                <option value="3" ${selM1 === 3 ? 'selected' : ''}>เดือนที่ 3 (ครั้งที่ 9–12)</option>
+                                <option value="4" ${selM1 === 4 ? 'selected' : ''}>เดือนที่ 4 (ครั้งที่ 13–16)</option>
+                            </select>
                             <input type="date" value="${appState.selectedEvalDate}" onchange="appState.selectedEvalDate=this.value;saveState(true);renderDomainToolbar();renderEvaluationTable();"
                                 class="rounded-xl border border-sky-200 bg-white px-3 py-1.5 text-xs font-bold text-indigo-700">
                             <label class="px-3.5 py-2 rounded-xl bg-white text-sky-800 border border-sky-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
@@ -1618,14 +1658,42 @@
             const rooms = getCurrentClassrooms().filter(r => r.grade === appState.evalGradeFilter);
 
             if (appState.evalDomain === 1) {
-                thead.innerHTML = `<tr class="bg-slate-50 text-slate-700 text-xs uppercase border-b border-slate-200"><th class="py-3 px-3">ห้อง</th><th class="py-3 px-3">ครูที่ปรึกษา</th><th class="py-3 px-3">วันที่ค้างเช็ค</th><th class="py-3 px-3 text-center">รวม</th><th class="py-3 px-3 text-center">คะแนน</th><th class="py-3 px-3 text-right">จัดการ</th></tr>`;
+                const mIdx = (appState.selectedDomain1Month || 1) - 1;
+                const baseWeek = mIdx * 4;
+                thead.innerHTML = `<tr class="bg-slate-50 text-slate-700 text-xs uppercase border-b border-slate-200">
+                    <th class="py-3 px-3">ห้อง</th>
+                    <th class="py-3 px-3">ครูที่ปรึกษา</th>
+                    <th class="py-3 px-2 text-center">ครั้งที่ 1</th>
+                    <th class="py-3 px-2 text-center">ครั้งที่ 2</th>
+                    <th class="py-3 px-2 text-center">ครั้งที่ 3</th>
+                    <th class="py-3 px-2 text-center">ครั้งที่ 4</th>
+                    <th class="py-3 px-3">วันที่ค้างเช็ค</th>
+                    <th class="py-3 px-2 text-center">ค้างรวม</th>
+                    <th class="py-3 px-3 text-center">คะแนน</th>
+                    <th class="py-3 px-3 text-right">จัดการ</th>
+                </tr>`;
                 tbody.innerHTML = rooms.map(room => {
+                    if (!Array.isArray(room.domain1Weekly) || room.domain1Weekly.length !== 16) {
+                        room.domain1Weekly = Array(16).fill(true);
+                    }
                     const sc = getRoomScores(room);
                     const advs = room.advisors.filter(a => a.name).map(a => a.name).join(", ");
                     const badges = room.domain1Records.length === 0
-                        ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs">✓ ครบปกติ</span>`
+                        ? `<span class="text-xs text-slate-400">-</span>`
                         : room.domain1Records.map(rec => `<span title="${rec.note || ''} (${formatThaiDate(rec.dateStr)})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 text-xs font-semibold mr-1 mb-1">วันที่ ${rec.dayNum} <button onclick="removeMissedRecord('${room.id}','${rec.id}')" class="font-bold hover:text-rose-950">×</button></span>`).join("");
-                    return `<tr class="hover:bg-slate-50"><td class="py-3 px-3 font-bold">${room.roomName}</td><td class="py-3 px-3 text-xs text-slate-600">${advs}</td><td class="py-3 px-3">${badges}</td><td class="py-3 px-3 text-center font-bold ${sc.d1Miss > 0 ? 'text-rose-600' : 'text-emerald-600'}">${sc.d1Miss}</td><td class="py-3 px-3 text-center font-bold">${sc.s1}/5</td><td class="py-3 px-3 text-right"><button onclick="addManualMissedDay('${room.id}')" class="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold">+ วันที่</button></td></tr>`;
+                    const weekChecks = [0, 1, 2, 3].map(w => {
+                        const globalIdx = baseWeek + w;
+                        return `<td class="py-3 px-2 text-center"><input type="checkbox" ${room.domain1Weekly[globalIdx] ? 'checked' : ''} onchange="toggleDomain1Week('${room.id}',${globalIdx})" class="w-4 h-4 accent-sky-600 cursor-pointer"></td>`;
+                    }).join("");
+                    return `<tr class="hover:bg-slate-50">
+                        <td class="py-3 px-3 font-bold">${room.roomName}</td>
+                        <td class="py-3 px-3 text-xs text-slate-600">${advs}</td>
+                        ${weekChecks}
+                        <td class="py-3 px-3">${badges}</td>
+                        <td class="py-3 px-2 text-center font-bold ${sc.d1Miss > 0 ? 'text-rose-600' : 'text-emerald-600'}">${sc.d1Miss}/16</td>
+                        <td class="py-3 px-3 text-center font-bold text-sky-700">${sc.s1}/5</td>
+                        <td class="py-3 px-3 text-right"><button onclick="addManualMissedDay('${room.id}')" class="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold whitespace-nowrap">+ วันที่</button></td>
+                    </tr>`;
                 }).join("");
             } else if (appState.evalDomain === 2) {
                 thead.innerHTML = `<tr class="bg-slate-50 text-slate-700 text-xs uppercase border-b border-slate-200"><th class="py-3 px-3">ห้อง</th><th class="py-3 px-3">ครูที่ปรึกษา</th><th class="py-3 px-2 text-center">ด.1</th><th class="py-3 px-2 text-center">ด.2</th><th class="py-3 px-2 text-center">ด.3</th><th class="py-3 px-2 text-center">ด.4</th><th class="py-3 px-3 text-center">คะแนน</th></tr>`;
@@ -1648,6 +1716,16 @@
             }
         }
 
+        function toggleDomain1Week(roomId, globalIdx) {
+            const room = getCurrentClassrooms().find(r => r.id === roomId);
+            if (!room) return;
+            if (!Array.isArray(room.domain1Weekly) || room.domain1Weekly.length !== 16) {
+                room.domain1Weekly = Array(16).fill(true);
+            }
+            room.domain1Weekly[globalIdx] = !room.domain1Weekly[globalIdx];
+            saveState();
+            renderEvaluationTable();
+        }
         function toggleDomain2Month(roomId, idx) {
             const room = getCurrentClassrooms().find(r => r.id === roomId);
             if (!room) return;
@@ -1774,8 +1852,12 @@
 
         function openAlertReportModal() { openModal("alert-report-modal"); renderAlertReportContent(); }
         function renderAlertReportContent() {
-            const rooms = getCurrentClassrooms().filter(r => r.domain1Records.length > 0);
-            document.getElementById("alert-report-body").innerHTML = `<div id="official-memo-paper" class="p-4 bg-white border rounded-xl text-xs"><h3 class="font-bold text-base mb-2">บันทึกข้อความแจ้งเตือนการเช็คชื่อเข้าแถว</h3>${rooms.map(r => `<p>• ห้อง ${r.roomName}: ค้างวันที่ ${r.domain1Records.map(x => x.dayNum).join(", ")}</p>`).join("") || "<p>ไม่พบห้องค้างบันทึก</p>"}</div>`;
+            const rooms = getCurrentClassrooms().filter(r => getRoomScores(r).d1Miss > 0);
+            document.getElementById("alert-report-body").innerHTML = `<div id="official-memo-paper" class="p-4 bg-white border rounded-xl text-xs"><h3 class="font-bold text-base mb-2">บันทึกข้อความแจ้งเตือนการเช็คชื่อเข้าแถว</h3>${rooms.map(r => {
+                const sc = getRoomScores(r);
+                const datesText = r.domain1Records.length > 0 ? ` (วันที่ ${r.domain1Records.map(x => x.dayNum).join(", ")})` : "";
+                return `<p>• ห้อง ${r.roomName}: ค้างเช็คชื่อ ${sc.d1Miss} ครั้ง${datesText}</p>`;
+            }).join("") || "<p>ไม่พบห้องค้างบันทึก</p>"}</div>`;
         }
         function downloadAlertA4Image() { showToast("ดาวน์โหลดภาพ A4 เรียบร้อยแล้ว", "success"); }
         function printAlertDocument() { window.print(); }
@@ -2031,12 +2113,21 @@
             saveState(true);
             return { sheetId, scriptUrl, driveFolderId, drivePath: appState.config.drivePath };
         }
+        function resetToDefaultCloudConfig() {
+            appState.config.scriptUrl = DEFAULT_CLOUD_CONFIG.scriptUrl;
+            appState.config.sheetId = DEFAULT_CLOUD_CONFIG.sheetId;
+            if (document.getElementById("cfg-script-url")) document.getElementById("cfg-script-url").value = DEFAULT_CLOUD_CONFIG.scriptUrl;
+            if (document.getElementById("cfg-sheet-id")) document.getElementById("cfg-sheet-id").value = DEFAULT_CLOUD_CONFIG.sheetId;
+            saveState(true);
+            updateLiveSyncIndicator("synced", "Sheets Auto-Sync");
+            showToast("คืนค่า Script URL และ Sheet ID เริ่มต้นเรียบร้อยแล้ว", "success");
+        }
         function saveSystemConfig(e) {
             e.preventDefault();
             const { sheetId, scriptUrl } = getActiveCloudCredentials();
             updateDriveFolderNameBadge();
             if (sheetId && scriptUrl) { updateLiveSyncIndicator("synced", "Sheets Auto-Sync"); executeRealtimeSyncToServer(); }
-            showToast("บันทึกการตั้งค่าเรียบร้อยแล้ว", "success");
+            showToast("บันทึกเส้นทางเชื่อมต่อ Google Sheets ใหม่เรียบร้อยแล้ว", "success");
         }
         async function testGoogleSheetConnection() {
             const { sheetId, scriptUrl } = getActiveCloudCredentials();
@@ -2064,13 +2155,15 @@
             const btn = document.getElementById("btn-upgrade-db");
             const { sheetId, scriptUrl, driveFolderId, drivePath } = getActiveCloudCredentials();
 
-            // 1. อัปเกรดโครงสร้างข้อมูลภายในเครื่อง (Local Migration) โดยรักษาข้อมูลเดิมทั้งหมด
             Object.keys(appState.termsData || {}).forEach(k => {
                 const t = appState.termsData[k];
                 if (!Array.isArray(t.students)) t.students = [];
                 if (!Array.isArray(t.riskStudents)) t.riskStudents = [];
                 if (!t.domain3Evidence) t.domain3Evidence = {};
                 (t.classrooms || []).forEach(r => {
+                    if (!Array.isArray(r.domain1Weekly) || r.domain1Weekly.length !== 16) {
+                        r.domain1Weekly = Array(16).fill(true);
+                    }
                     if (!Array.isArray(r.domain1Records)) r.domain1Records = [];
                     if (!Array.isArray(r.domain2Months)) r.domain2Months = [true, true, true, true];
                     if (!Array.isArray(r.domain3Months)) r.domain3Months = [true, true, true, true];
@@ -2080,12 +2173,11 @@
                     }
                 });
             });
-            appState.schemaVersion = "2.5";
+            appState.schemaVersion = "2.6";
             saveState(true);
 
-            // 2. หากไม่ได้เชื่อมต่อ Google Sheets ให้แจ้งเตือนผลอัปเกรดในเครื่อง
             if (!scriptUrl || !sheetId) {
-                showToast("อัปเกรดโครงสร้างฐานข้อมูลในเครื่องเป็น v2.5 สำเร็จ (โหมดออฟไลน์)", "success");
+                showToast("อัปเกรดโครงสร้างฐานข้อมูลในเครื่องเป็น v2.6 สำเร็จ (โหมดออฟไลน์)", "success");
                 return;
             }
 
@@ -2105,15 +2197,15 @@
                         scriptUrl,
                         driveFolderId,
                         drivePath,
-                        targetVersion: "2.5",
+                        targetVersion: "2.6",
                         appState
                     })
                 });
                 const data = await res.json();
                 if (data.status === "success") {
                     const info = data.upgradeInfo || {};
-                    updateLiveSyncIndicator("synced", "DB v2.5 ล่าสุด");
-                    setCloudStatus(`อัปเกรดฐานข้อมูลเป็น v2.5 สำเร็จ (${new Date().toLocaleTimeString("th-TH")})`, true);
+                    updateLiveSyncIndicator("synced", "DB v2.6 ล่าสุด");
+                    setCloudStatus(`อัปเกรดฐานข้อมูลเป็น v2.6 สำเร็จ (${new Date().toLocaleTimeString("th-TH")})`, true);
                     showToast(`อัปเกรดฐานข้อมูลสำเร็จ! สร้างแท็บใหม่ ${info.createdSheets || 0} แท็บ, เพิ่มหัวตาราง ${info.addedColumns || 0} คอลัมน์`, "success");
                 } else {
                     showToast("อัปเกรดไม่สำเร็จ: " + (data.message || ""), "error");
@@ -2142,18 +2234,35 @@
             showToast("คัดลอกลิงก์การตั้งค่าแล้ว", "success");
         }
         function pushDataToGoogleSheets() { executeRealtimeSyncToServer(); }
-        async function pullDataFromGoogleSheets() {
+        async function pullDataFromGoogleSheets(silent = false) {
             const { sheetId, scriptUrl } = getActiveCloudCredentials();
-            if (!scriptUrl || !sheetId) return showToast("กรุณากรอก URL และ Sheet ID", "warning");
-            const res = await fetch(`${scriptUrl}?action=loadAll&sheetId=${encodeURIComponent(sheetId)}`);
-            const data = await res.json();
-            if (data.status === "success" && data.data) {
-                const auth = { ...appState.auth, isLoggedIn: true };
-                const cfg = { ...appState.config };
-                appState = { ...appState, ...data.data, auth, config: cfg };
-                saveState(true);
-                switchTab("admin");
-                showToast("ดึงข้อมูลล่าสุดจาก Sheets เรียบร้อยแล้ว", "success");
+            if (!scriptUrl || !sheetId) {
+                if (!silent) showToast("กรุณากรอก URL และ Sheet ID", "warning");
+                return;
+            }
+            updateLiveSyncIndicator("syncing", "กำลังโหลดข้อมูล...");
+            try {
+                const res = await fetch(`${scriptUrl}?action=loadAll&sheetId=${encodeURIComponent(sheetId)}`);
+                const data = await res.json();
+                if (data.status === "success" && data.data) {
+                    const auth = { ...appState.auth, isLoggedIn: true };
+                    const cfg = { ...appState.config };
+                    appState = { ...appState, ...data.data, auth, config: cfg };
+                    renderAcademicYearOptions();
+                    if (document.getElementById("select-term")) document.getElementById("select-term").value = appState.term;
+                    saveState(true);
+                    switchTab(appState.activeTab || "dashboard");
+                    const timeNow = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+                    updateLiveSyncIndicator("synced", `Sheets (${timeNow})`);
+                    setCloudStatus(`ดึงข้อมูลล่าสุดสำเร็จ: ${timeNow}`, true);
+                    if (!silent) showToast("อัปเดตข้อมูลล่าสุดจาก Google Sheets เรียบร้อยแล้ว", "success");
+                } else {
+                    updateLiveSyncIndicator("synced", "Sheets พร้อมใช้งาน");
+                    if (!silent) showToast("ยังไม่มีข้อมูลสำรองในชีต (ระบบพร้อมบันทึกทันที)", "info");
+                }
+            } catch (err) {
+                updateLiveSyncIndicator("error", "ดึงข้อมูลไม่สำเร็จ");
+                if (!silent) showToast("ไม่สามารถดึงข้อมูลจาก Google Sheets ได้", "error");
             }
         }
         function uploadFileToGoogleDriveIfConnected(file, category, refKey) {
@@ -2206,7 +2315,7 @@
         }
         function resetTestDatabase() {
             const termObj = getCurrentTermObj();
-            termObj.classrooms.forEach(r => { r.domain1Records = []; r.domain2Months = [true, true, true, true]; r.domain3Months = [true, true, true, true]; r.domain3Missed = 0; });
+            termObj.classrooms.forEach(r => { r.domain1Weekly = Array(16).fill(true); r.domain1Records = []; r.domain2Months = [true, true, true, true]; r.domain3Months = [true, true, true, true]; r.domain3Missed = 0; });
             termObj.riskStudents = [];
             saveState();
             cancelResetConfirmation();
