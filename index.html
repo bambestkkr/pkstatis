@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -487,6 +488,45 @@
             </div>
         </div>
 
+        <!-- Add Missed Check-in Date Modal -->
+        <div id="add-missed-date-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 hidden no-print">
+            <div class="glass-card rounded-3xl w-full max-w-md p-6 sm:p-8 relative">
+                <div class="flex justify-between items-center pb-3 mb-4 border-b border-slate-100">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-rose-700 bg-rose-100 px-2.5 py-0.5 rounded-full">บันทึกวันค้างเช็คแถว</span>
+                        <h3 id="missed-date-modal-title" class="text-lg font-bold text-slate-800 mt-1">เพิ่มวันที่ค้างเช็ค ห้อง ม.1/1</h3>
+                    </div>
+                    <button onclick="closeModal('add-missed-date-modal')" class="p-2 rounded-full hover:bg-slate-100 text-slate-400">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <form onsubmit="saveManualMissedDay(event)" class="space-y-4 text-xs sm:text-sm">
+                    <input type="hidden" id="missed-date-room-id">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">เลือกวันที่ค้างเช็คจากปฏิทิน *</label>
+                        <input type="date" id="missed-date-picker" required onchange="syncDayNumFromDatePicker()"
+                            class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 font-bold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">เลขวันที่ (แสดงบนป้ายแจ้งเตือน) *</label>
+                        <input type="text" id="missed-day-num-input" required placeholder="เช่น 15 หรือ 15 ก.พ."
+                            class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">หมายเหตุเพิ่มเติม (ไม่บังคับ)</label>
+                        <input type="text" id="missed-date-note" placeholder="เช่น ไม่เช็คชื่อในระบบ PS School"
+                            class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                        <button type="button" onclick="closeModal('add-missed-date-modal')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold">ยกเลิก</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl pastel-btn-primary text-white font-semibold shadow-sm flex items-center gap-1.5">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i> บันทึกวันที่ค้างเช็ค
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         <!-- Top Navigation & Hero Header -->
         <header class="sticky top-0 z-30 glass-card border-b border-white/70 no-print">
             <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
@@ -932,6 +972,20 @@
                                 </div>
                                 <button type="button" onclick="installGoogleSheetDatabase()" class="px-5 py-3 rounded-2xl bg-white text-indigo-900 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-md shrink-0">
                                     <i data-lucide="rocket" class="w-4 h-4 text-pink-600"></i> ติดตั้งทุกอย่างในครั้งเดียว
+                                </button>
+                            </div>
+
+                            <!-- Database Upgrade & Schema Migration Card -->
+                            <div class="md:col-span-2 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-teal-50 via-cyan-50 to-sky-50 border border-teal-200/90 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-600 text-white">Schema v2.5</span>
+                                        <h4 class="text-sm sm:text-base font-bold text-teal-950">อัปเกรดโครงสร้างฐานข้อมูลเมื่อมีการพัฒนาโปรแกรมใหม่</h4>
+                                    </div>
+                                    <p class="text-xs text-teal-800 mt-1">ตรวจสอบและเพิ่มแท็บ/คอลัมน์ใหม่ใน Google Sheets อัตโนมัติ <strong class="underline">โดยไม่กระทบข้อมูลเดิมที่มีอยู่</strong> พร้อมอัปเดตโครงสร้างข้อมูลในเครื่องให้เป็นปัจจุบัน</p>
+                                </div>
+                                <button type="button" onclick="upgradeSystemDatabase()" id="btn-upgrade-db" class="px-5 py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-md shrink-0 transition">
+                                    <i data-lucide="arrow-up-circle" class="w-4 h-4"></i> อัปเกรดฐานข้อมูล (Upgrade DB)
                                 </button>
                             </div>
 
@@ -1570,8 +1624,8 @@
                     const advs = room.advisors.filter(a => a.name).map(a => a.name).join(", ");
                     const badges = room.domain1Records.length === 0
                         ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs">✓ ครบปกติ</span>`
-                        : room.domain1Records.map(rec => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 text-xs font-semibold mr-1">วันที่ ${rec.dayNum} <button onclick="removeMissedRecord('${room.id}','${rec.id}')" class="font-bold">×</button></span>`).join("");
-                    return `<tr class="hover:bg-slate-50"><td class="py-3 px-3 font-bold">${room.roomName}</td><td class="py-3 px-3 text-xs text-slate-600">${advs}</td><td class="py-3 px-3">${badges}</td><td class="py-3 px-3 text-center font-bold ${sc.d1Miss > 0 ? 'text-rose-600' : 'text-emerald-600'}">${sc.d1Miss}</td><td class="py-3 px-3 text-center font-bold">${sc.s1}/5</td><td class="py-3 px-3 text-right"><button onclick="addManualMissedDay('${room.id}')" class="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold">+ วันที่</button></td></tr>`;
+                        : room.domain1Records.map(rec => `<span title="${rec.note || ''} (${formatThaiDate(rec.dateStr)})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 text-xs font-semibold mr-1 mb-1">วันที่ ${rec.dayNum} <button onclick="removeMissedRecord('${room.id}','${rec.id}')" class="font-bold hover:text-rose-950">×</button></span>`).join("");
+                    return `<tr class="hover:bg-slate-50"><td class="py-3 px-3 font-bold">${room.roomName}</td><td class="py-3 px-3 text-xs text-slate-600">${advs}</td><td class="py-3 px-3">${badges}</td><td class="py-3 px-3 text-center font-bold ${sc.d1Miss > 0 ? 'text-rose-600' : 'text-emerald-600'}">${sc.d1Miss}</td><td class="py-3 px-3 text-center font-bold">${sc.s1}/5</td><td class="py-3 px-3 text-right"><button onclick="addManualMissedDay('${room.id}')" class="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold">+ วันที่</button></td></tr>`;
                 }).join("");
             } else if (appState.evalDomain === 2) {
                 thead.innerHTML = `<tr class="bg-slate-50 text-slate-700 text-xs uppercase border-b border-slate-200"><th class="py-3 px-3">ห้อง</th><th class="py-3 px-3">ครูที่ปรึกษา</th><th class="py-3 px-2 text-center">ด.1</th><th class="py-3 px-2 text-center">ด.2</th><th class="py-3 px-2 text-center">ด.3</th><th class="py-3 px-2 text-center">ด.4</th><th class="py-3 px-3 text-center">คะแนน</th></tr>`;
@@ -1618,9 +1672,48 @@
         function addManualMissedDay(roomId) {
             const room = getCurrentClassrooms().find(r => r.id === roomId);
             if (!room) return;
-            room.domain1Records.push({ id: "rec_" + Date.now(), dateStr: appState.selectedEvalDate, dayNum: String(new Date(appState.selectedEvalDate).getDate()), note: "เพิ่ม" });
+            document.getElementById("missed-date-room-id").value = room.id;
+            document.getElementById("missed-date-modal-title").textContent = `เพิ่มวันที่ค้างเช็ค ห้อง ${room.roomName}`;
+            const defaultDate = appState.selectedEvalDate || new Date().toISOString().split("T")[0];
+            const datePicker = document.getElementById("missed-date-picker");
+            if (datePicker) datePicker.value = defaultDate;
+            syncDayNumFromDatePicker();
+            const noteInput = document.getElementById("missed-date-note");
+            if (noteInput) noteInput.value = "";
+            openModal("add-missed-date-modal");
+        }
+        function syncDayNumFromDatePicker() {
+            const val = document.getElementById("missed-date-picker")?.value;
+            const dayInput = document.getElementById("missed-day-num-input");
+            if (val && dayInput) {
+                const parts = val.split("-");
+                if (parts.length === 3) {
+                    dayInput.value = String(parseInt(parts[2], 10));
+                }
+            }
+        }
+        function saveManualMissedDay(e) {
+            e.preventDefault();
+            const roomId = document.getElementById("missed-date-room-id")?.value;
+            const room = getCurrentClassrooms().find(r => r.id === roomId);
+            if (!room) return;
+            const dateStr = document.getElementById("missed-date-picker")?.value || appState.selectedEvalDate;
+            const dayNum = (document.getElementById("missed-day-num-input")?.value || "").trim();
+            const note = (document.getElementById("missed-date-note")?.value || "").trim() || "บันทึกเพิ่มรายวัน";
+            if (!dayNum) {
+                showToast("กรุณาระบุเลขวันที่ค้างเช็ค", "warning");
+                return;
+            }
+            room.domain1Records.push({
+                id: "rec_" + Date.now(),
+                dateStr: dateStr,
+                dayNum: dayNum,
+                note: note
+            });
             saveState();
+            closeModal("add-missed-date-modal");
             renderEvaluationTable();
+            showToast(`เพิ่มวันที่ ${dayNum} (${formatThaiDate(dateStr)}) ในห้อง ${room.roomName} เรียบร้อยแล้ว`, "success");
         }
         function handlePsPdfUpload(e) {
             const file = e.target.files[0];
@@ -1967,6 +2060,74 @@
                 showToast("ติดตั้งครบสมบูรณ์ในครั้งเดียว!", "success");
             }
         }
+        async function upgradeSystemDatabase() {
+            const btn = document.getElementById("btn-upgrade-db");
+            const { sheetId, scriptUrl, driveFolderId, drivePath } = getActiveCloudCredentials();
+
+            // 1. อัปเกรดโครงสร้างข้อมูลภายในเครื่อง (Local Migration) โดยรักษาข้อมูลเดิมทั้งหมด
+            Object.keys(appState.termsData || {}).forEach(k => {
+                const t = appState.termsData[k];
+                if (!Array.isArray(t.students)) t.students = [];
+                if (!Array.isArray(t.riskStudents)) t.riskStudents = [];
+                if (!t.domain3Evidence) t.domain3Evidence = {};
+                (t.classrooms || []).forEach(r => {
+                    if (!Array.isArray(r.domain1Records)) r.domain1Records = [];
+                    if (!Array.isArray(r.domain2Months)) r.domain2Months = [true, true, true, true];
+                    if (!Array.isArray(r.domain3Months)) r.domain3Months = [true, true, true, true];
+                    if (!Array.isArray(r.advisors)) r.advisors = [];
+                    while (r.advisors.length < 3) {
+                        r.advisors.push({ name: "", position: POSITIONS[0], isShadow: r.advisors.length === 2 });
+                    }
+                });
+            });
+            appState.schemaVersion = "2.5";
+            saveState(true);
+
+            // 2. หากไม่ได้เชื่อมต่อ Google Sheets ให้แจ้งเตือนผลอัปเกรดในเครื่อง
+            if (!scriptUrl || !sheetId) {
+                showToast("อัปเกรดโครงสร้างฐานข้อมูลในเครื่องเป็น v2.5 สำเร็จ (โหมดออฟไลน์)", "success");
+                return;
+            }
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> กำลังอัปเกรดฐานข้อมูล...`;
+                safeRefreshIcons();
+            }
+
+            try {
+                showToast("กำลังตรวจสอบและอัปเกรดโครงสร้าง Google Sheets...", "info");
+                const res = await fetch(scriptUrl, {
+                    method: "POST",
+                    body: JSON.stringify({
+                        action: "upgradeDatabase",
+                        sheetId,
+                        scriptUrl,
+                        driveFolderId,
+                        drivePath,
+                        targetVersion: "2.5",
+                        appState
+                    })
+                });
+                const data = await res.json();
+                if (data.status === "success") {
+                    const info = data.upgradeInfo || {};
+                    updateLiveSyncIndicator("synced", "DB v2.5 ล่าสุด");
+                    setCloudStatus(`อัปเกรดฐานข้อมูลเป็น v2.5 สำเร็จ (${new Date().toLocaleTimeString("th-TH")})`, true);
+                    showToast(`อัปเกรดฐานข้อมูลสำเร็จ! สร้างแท็บใหม่ ${info.createdSheets || 0} แท็บ, เพิ่มหัวตาราง ${info.addedColumns || 0} คอลัมน์`, "success");
+                } else {
+                    showToast("อัปเกรดไม่สำเร็จ: " + (data.message || ""), "error");
+                }
+            } catch (err) {
+                showToast("ไม่สามารถเชื่อมต่อ Apps Script ได้ กรุณาตรวจสอบ Deploy เวอร์ชันใหม่", "error");
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = `<i data-lucide="arrow-up-circle" class="w-4 h-4"></i> อัปเกรดฐานข้อมูล (Upgrade DB)`;
+                    safeRefreshIcons();
+                }
+            }
+        }
         async function applyAndMoveDriveFolderById() {
             const { sheetId, scriptUrl, driveFolderId, drivePath } = getActiveCloudCredentials();
             if (!scriptUrl || !sheetId || !driveFolderId) return showToast("กรุณากรอกข้อมูลให้ครบ", "warning");
@@ -2093,3 +2254,4 @@
     </script>
 </body>
 </html>
+```
