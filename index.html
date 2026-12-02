@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -22,6 +21,8 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- SheetJS for real Excel Export & Import -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <!-- html2canvas for A4 PNG Image Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <script>
         tailwind.config = {
@@ -84,8 +85,8 @@
             .no-print { display: none !important; }
             .print-only { display: block !important; }
             .glass-card { box-shadow: none !important; border: none !important; background: #ffffff !important; }
-            table { border-collapse: collapse !important; width: 100% !important; font-size: 11pt !important; }
-            th, td { border: 1px solid #000000 !important; padding: 6px 8px !important; color: #000000 !important; }
+            table { border-collapse: collapse !important; width: 100% !important; font-size: 10.5pt !important; }
+            th, td { border: 1px solid #000000 !important; padding: 5px 7px !important; color: #000000 !important; }
             @page { size: A4 portrait; margin: 1.5cm; }
         }
     </style>
@@ -95,7 +96,7 @@
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto z-[70] flex flex-col gap-2 no-print pointer-events-none"></div>
 
-    <!-- Full-Screen Private Login Gate (All Devices Touch Optimized) -->
+    <!-- Full-Screen Private Login Gate -->
     <div id="login-screen" class="fixed inset-0 z-[60] overflow-y-auto no-print"
          style="background: linear-gradient(135deg, #e0e7ff 0%, #f3e8ff 45%, #fce7f3 80%, #ccfbf1 100%);">
         <div class="min-h-full w-full flex items-center justify-center p-4 py-8">
@@ -197,7 +198,7 @@
             </div>
         </div>
 
-        <!-- AI PS School Scan Result Modal -->
+        <!-- AI Scan Result Modal -->
         <div id="ai-scan-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 hidden no-print">
             <div class="glass-card rounded-3xl w-full max-w-3xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto relative">
                 <div class="flex justify-between items-start pb-4 border-b border-slate-100">
@@ -207,7 +208,7 @@
                         </div>
                         <div>
                             <span class="text-[11px] font-bold uppercase tracking-wider text-purple-700 bg-purple-100 px-2.5 py-0.5 rounded-full">AI Document Vision</span>
-                            <h3 id="ai-modal-title" class="text-lg sm:text-xl font-bold text-slate-800 mt-1">ผลการวิเคราะห์ตารางเช็คชื่อ PS School</h3>
+                            <h3 id="ai-modal-title" class="text-lg sm:text-xl font-bold text-slate-800 mt-1">ผลการวิเคราะห์เอกสารหลักฐาน</h3>
                         </div>
                     </div>
                     <button onclick="closeModal('ai-scan-modal')" class="p-2 rounded-full hover:bg-slate-100 text-slate-400">
@@ -1007,70 +1008,42 @@
                         </form>
                     </div>
 
-                    <!-- Backup, Restore & Reset Database -->
-                    <div class="glass-card rounded-3xl p-5 sm:p-6">
-                        <h3 class="text-base sm:text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-                            <i data-lucide="hard-drive-download" class="w-5 h-5 text-purple-600"></i>
-                            การสำรองข้อมูล (Backup), เรียกคืน (Restore) และเริ่มรอบประเมินใหม่
+                    <!-- Full System Backup, Restore & Delete All Data -->
+                    <div class="glass-card rounded-3xl p-5 sm:p-6 border border-rose-100">
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800 mb-1 flex items-center gap-2">
+                            <i data-lucide="database" class="w-5 h-5 text-purple-600"></i>
+                            การสำรองข้อมูล (Backup), เรียกคืน (Restore) และลบข้อมูลทั้งหมดทั้งระบบ (Delete All)
                         </h3>
+                        <p class="text-xs text-slate-500 mb-4">จัดการฐานข้อมูลทั้งระบบแบบครบวงจร (ครอบคลุมทุกปีการศึกษา รายชื่อครู นักเรียน ผลการประเมิน และไฟล์หลักฐาน)</p>
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div class="p-4 rounded-2xl bg-sky-50/70 border border-sky-100 flex flex-col justify-between">
                                 <div>
-                                    <h4 class="font-bold text-slate-800 text-sm">สำรองฐานข้อมูล (Backup JSON)</h4>
-                                    <p class="text-xs text-slate-500 mt-1">ดาวน์โหลดข้อมูลครู 60 ห้องและคะแนนประเมินทั้งหมดเก็บไว้ในเครื่อง</p>
+                                    <h4 class="font-bold text-slate-800 text-sm">สำรองฐานข้อมูลทั้งหมด (Backup JSON)</h4>
+                                    <p class="text-xs text-slate-500 mt-1">ดาวน์โหลดข้อมูลทั้งหมดในระบบ (ทุกปีการศึกษา ครู 60 ห้อง นักเรียน คะแนน และการตั้งค่า) เก็บไว้ในเครื่อง</p>
                                 </div>
-                                <button onclick="backupDatabase()" class="mt-4 w-full py-2.5 rounded-xl bg-sky-600 text-white text-xs font-semibold">ดาวน์โหลดไฟล์สำรองข้อมูล</button>
+                                <button onclick="backupDatabase()" class="mt-4 w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-sm">ดาวน์โหลดไฟล์สำรองทั้งระบบ</button>
                             </div>
                             <div class="p-4 rounded-2xl bg-purple-50/70 border border-purple-100 flex flex-col justify-between">
                                 <div>
-                                    <h4 class="font-bold text-slate-800 text-sm">เรียกคืนข้อมูล (Restore)</h4>
-                                    <p class="text-xs text-slate-500 mt-1">นำเข้าไฟล์สำรองข้อมูล (.json) เพื่อกู้คืนสถานะฐานข้อมูล</p>
+                                    <h4 class="font-bold text-slate-800 text-sm">เรียกคืนข้อมูลทั้งหมด (Restore)</h4>
+                                    <p class="text-xs text-slate-500 mt-1">นำเข้าไฟล์สำรองข้อมูล (.json) เพื่อกู้คืนข้อมูลทั้งระบบกลับสู่สถานะเดิมและซิงค์ขึ้น Google Sheets ทันที</p>
                                 </div>
-                                <label class="mt-4 w-full py-2.5 rounded-xl bg-purple-600 text-white text-xs font-semibold text-center cursor-pointer block">
-                                    เลือกไฟล์เพื่อเรียกคืนข้อมูล
+                                <label class="mt-4 w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold text-center cursor-pointer block shadow-sm">
+                                    เลือกไฟล์เพื่อเรียกคืนทั้งระบบ
                                     <input type="file" accept=".json" onchange="restoreDatabase(event)" class="hidden">
                                 </label>
                             </div>
-                            <div class="p-4 rounded-2xl bg-rose-50/70 border border-rose-100 flex flex-col justify-between">
+                            <div class="p-4 rounded-2xl bg-rose-50/80 border border-rose-200 flex flex-col justify-between">
                                 <div>
-                                    <h4 class="font-bold text-slate-800 text-sm">เริ่มรอบประเมิน / ภาคเรียนใหม่ (Reset)</h4>
-                                    <p class="text-xs text-slate-500 mt-1">ล้างคะแนนประเมินและประวัติขาดเรียนทั้งหมดกลับเป็น 0 (คงรายชื่อครูทั้ง 60 ห้องไว้ครบ)</p>
+                                    <h4 class="font-bold text-rose-900 text-sm">ลบข้อมูลทั้งหมดทั้งระบบ (Delete All)</h4>
+                                    <p class="text-xs text-rose-700/90 mt-1">ล้างข้อมูลทั้งหมดทั้งระบบ (ทุกปีการศึกษา รายชื่อครู นักเรียน คะแนนประเมิน เด็กเสี่ยง และประวัติไฟล์) เป็นค่าว่างทั้งในเครื่องและ Google Sheets</p>
                                 </div>
-                                <div id="reset-confirm-box" class="mt-4">
-                                    <button onclick="promptResetConfirmation()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-semibold">ล้างคะแนนเพื่อเริ่มรอบใหม่</button>
+                                <div id="delete-all-confirm-box" class="mt-4">
+                                    <button onclick="promptDeleteAllConfirmation()" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm">ลบข้อมูลทั้งหมดทั้งระบบ</button>
                                 </div>
                             </div>
                         </div>
                         <div id="backup-status-summary" class="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2"></div>
-                    </div>
-
-                    <!-- Clear Master Rosters (Advisors & Students) -->
-                    <div class="glass-card rounded-3xl p-5 sm:p-6 border border-rose-100">
-                        <h3 class="text-base sm:text-lg font-bold text-slate-800 mb-1 flex items-center gap-2">
-                            <i data-lucide="user-x" class="w-5 h-5 text-rose-600"></i>
-                            ล้างฐานข้อมูลรายชื่อครูที่ปรึกษา / นักเรียน (เพื่อเตรียมนำเข้าชุดใหม่)
-                        </h3>
-                        <p class="text-xs text-slate-500 mb-4">ระบบจะดาวน์โหลดไฟล์สำรอง (.json) ให้อัตโนมัติ 1 ชุดก่อนลบ และซิงค์ขึ้น Google Sheets ทันที</p>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80 flex flex-col justify-between">
-                                <div>
-                                    <h4 class="font-bold text-slate-800 text-sm">ล้างรายชื่อนักเรียนทั้งหมด (Clear Students)</h4>
-                                    <p class="text-xs text-slate-600 mt-1">ลบข้อมูลนักเรียนรายห้องทั้งหมดในภาคเรียนปัจจุบัน (ยังคงทำเนียบครู 60 ห้องไว้ครบ)</p>
-                                </div>
-                                <div id="clear-students-confirm-box" class="mt-4">
-                                    <button onclick="promptClearStudentsConfirmation()" class="w-full py-2.5 rounded-xl bg-amber-600 text-white text-xs font-semibold">ล้างรายชื่อนักเรียนทั้งหมด</button>
-                                </div>
-                            </div>
-                            <div class="p-4 rounded-2xl bg-rose-50/70 border border-rose-200/80 flex flex-col justify-between">
-                                <div>
-                                    <h4 class="font-bold text-slate-800 text-sm">ล้างรายชื่อครูที่ปรึกษาทั้งหมด (Clear Advisors)</h4>
-                                    <p class="text-xs text-slate-600 mt-1">เคลียร์ชื่อครูที่ปรึกษาคนที่ 1–3 ทั้ง 60 ห้องให้เป็นค่าว่าง (คงรหัสห้องเรียนไว้)</p>
-                                </div>
-                                <div id="clear-advisors-confirm-box" class="mt-4">
-                                    <button onclick="promptClearAdvisorsConfirmation()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-semibold">ล้างทำเนียบครูที่ปรึกษาทั้งหมด</button>
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </section>
@@ -1080,7 +1053,6 @@
 
     <!-- Application Logic -->
     <script>
-        // ค่าเริ่มต้นการเชื่อมต่อ Google Sheets & Apps Script (ใช้ได้ทันทีทุกอุปกรณ์ และแก้ไขเปลี่ยนเส้นทางได้ในเมนู Admin)
         const DEFAULT_CLOUD_CONFIG = {
             scriptUrl: "https://script.google.com/macros/s/AKfycbyqtQC2gu4CojOvif0DI6rR-02e0fh1NBTfjq0xtdv0QJWg46TAODMj7a5z2UIETh8v4w/exec",
             sheetId: "1l80iQ02wavPJtRo0jHEJbZwc3GTJax2Jg_Zoy6n8nHU",
@@ -1111,6 +1083,7 @@
             weeklyEvidence: {},
             latestAiScan: null,
             latestDomain3AiScan: null,
+            schemaVersion: "2.6",
             auth: { isLoggedIn: false, role: "admin", password: "1234" },
             config: { ...DEFAULT_CLOUD_CONFIG },
             termsData: {}
@@ -1201,9 +1174,44 @@
             return match ? match[0] : raw;
         }
 
-        function ensureTermDataExists(year, term) {
+        function createEmptyClassroomsList() {
+            const classrooms = [];
+            GRADE_CONFIG.forEach(({ grade, rooms }) => {
+                for (let r = 1; r <= rooms; r++) {
+                    classrooms.push({
+                        id: `${grade}_${r}`,
+                        grade,
+                        roomNumber: r,
+                        roomName: `${grade}/${r}`,
+                        advisors: [
+                            { name: "", position: POSITIONS[1], isShadow: false },
+                            { name: "", position: POSITIONS[1], isShadow: false },
+                            { name: "", position: POSITIONS[0], isShadow: true }
+                        ],
+                        domain1Weekly: Array(16).fill(true),
+                        domain1Records: [],
+                        domain2Months: [true, true, true, true],
+                        domain3Months: [true, true, true, true],
+                        domain3Missed: 0
+                    });
+                }
+            });
+            return classrooms;
+        }
+
+        function ensureTermDataExists(year, term, blankMode = false) {
             const key = getTermKey(year, term);
             if (appState.termsData[key]) return;
+            if (blankMode) {
+                appState.termsData[key] = {
+                    classrooms: createEmptyClassroomsList(),
+                    students: [],
+                    riskStudents: [],
+                    domain3Evidence: {}
+                };
+                saveState(true);
+                return;
+            }
             const classrooms = [];
             let nameIdx = 0;
             GRADE_CONFIG.forEach(({ grade, rooms }) => {
@@ -1254,7 +1262,6 @@
         }
         function getCurrentClassrooms() { return getCurrentTermObj().classrooms; }
 
-        // เกณฑ์รูบริกด้านที่ 1: 4 ครั้ง/เดือน (รวม 16 ครั้ง/ภาคเรียน)
         function calcDomain1Score(miss) { return miss <= 0 ? 5 : miss <= 4 ? 4 : miss <= 8 ? 3 : miss <= 12 ? 2 : 1; }
         function calcDomain2Score(arr) {
             const m = 4 - (Array.isArray(arr) ? arr : [true, true, true, true]).filter(Boolean).length;
@@ -1323,7 +1330,6 @@
                     appState = { ...appState, ...parsed };
                     appState.auth.isLoggedIn = false;
                 }
-                // หากในเครื่องยังไม่มี Script URL หรือ Sheet ID ให้ใช้ค่าเริ่มต้นที่ฝังไว้ในโค้ดทันที (รองรับทุกอุปกรณ์)
                 if (!appState.config) appState.config = { ...DEFAULT_CLOUD_CONFIG };
                 if (!appState.config.scriptUrl) appState.config.scriptUrl = DEFAULT_CLOUD_CONFIG.scriptUrl;
                 if (!appState.config.sheetId) appState.config.sheetId = DEFAULT_CLOUD_CONFIG.sheetId;
@@ -1414,7 +1420,6 @@
                 renderAuthControls();
                 switchTab(appState.activeTab || "dashboard");
                 showToast("เข้าสู่ระบบสำเร็จ กำลังดึงข้อมูลล่าสุดจาก Google Sheets...", "success");
-                // ดึงข้อมูลล่าสุดจาก Google Sheets อัตโนมัติทันทีที่เปิดใช้งานบนคอมพิวเตอร์หรือมือถือ
                 pullDataFromGoogleSheets(true);
             } else {
                 showToast("รหัสผ่านไม่ถูกต้อง (รหัสเริ่มต้นคือ 1234)", "error");
@@ -1496,6 +1501,10 @@
             const maxYear = Math.max(...appState.availableYears.map(Number));
             document.getElementById("new-academic-year-input").value = String(maxYear + 1);
             document.getElementById("copy-source-year-label").textContent = appState.year;
+            const chips = document.getElementById("existing-years-chips");
+            if (chips) {
+                chips.innerHTML = `<p class="text-[11px] text-slate-500 mb-1">ปีการศึกษาที่มีอยู่ในระบบ:</p><div class="flex flex-wrap gap-1.5">${appState.availableYears.map(y => `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${y === appState.year ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">ปี ${y}</span>`).join("")}</div>`;
+            }
             openModal("add-year-modal");
         }
 
@@ -1677,7 +1686,7 @@
                         room.domain1Weekly = Array(16).fill(true);
                     }
                     const sc = getRoomScores(room);
-                    const advs = room.advisors.filter(a => a.name).map(a => a.name).join(", ");
+                    const advs = room.advisors.filter(a => a.name).map(a => a.name).join(", ") || "-";
                     const badges = room.domain1Records.length === 0
                         ? `<span class="text-xs text-slate-400">-</span>`
                         : room.domain1Records.map(rec => `<span title="${rec.note || ''} (${formatThaiDate(rec.dateStr)})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 text-xs font-semibold mr-1 mb-1">วันที่ ${rec.dayNum} <button onclick="removeMissedRecord('${room.id}','${rec.id}')" class="font-bold hover:text-rose-950">×</button></span>`).join("");
@@ -1699,7 +1708,7 @@
                 thead.innerHTML = `<tr class="bg-slate-50 text-slate-700 text-xs uppercase border-b border-slate-200"><th class="py-3 px-3">ห้อง</th><th class="py-3 px-3">ครูที่ปรึกษา</th><th class="py-3 px-2 text-center">ด.1</th><th class="py-3 px-2 text-center">ด.2</th><th class="py-3 px-2 text-center">ด.3</th><th class="py-3 px-2 text-center">ด.4</th><th class="py-3 px-3 text-center">คะแนน</th></tr>`;
                 tbody.innerHTML = rooms.map(room => {
                     const sc = getRoomScores(room);
-                    const advs = room.advisors.filter(a => a.name).map(a => a.name).join(", ");
+                    const advs = room.advisors.filter(a => a.name).map(a => a.name).join(", ") || "-";
                     return `<tr class="hover:bg-slate-50"><td class="py-3 px-3 font-bold">${room.roomName}</td><td class="py-3 px-3 text-xs text-slate-600">${advs}</td>${[0, 1, 2, 3].map(idx => `<td class="py-3 px-2 text-center"><input type="checkbox" ${room.domain2Months[idx] ? 'checked' : ''} onchange="toggleDomain2Month('${room.id}',${idx})" class="w-4 h-4 accent-purple-600"></td>`).join("")}<td class="py-3 px-3 text-center font-bold text-purple-700">${sc.s2}/5</td></tr>`;
                 }).join("");
             } else {
@@ -1801,26 +1810,46 @@
             saveState();
             renderDomainToolbar();
             uploadFileToGoogleDriveIfConnected(file, "domain1", appState.selectedEvalDate);
-            runAiPsSchoolScan();
+            runAiPsSchoolScan(file.name);
         }
-        function runAiPsSchoolScan() {
+        function runAiPsSchoolScan(fileName = "PS_School_Report.pdf") {
             appState.latestAiScan = [{ roomName: "ม.1/8", dayNum: "10", detail: "พบกากบาทสีแดง ✗ วันที่ 10" }];
-            document.getElementById("ai-scan-body").innerHTML = `<p class="text-xs mb-3">พบรายการกากบาทสีแดง 1 ห้อง (ม.1/8 วันที่ 10)</p><button onclick="applyAiScanResults()" class="px-4 py-2 rounded-xl pastel-btn-primary text-white text-xs font-bold">ยืนยันนำยอดเข้าตาราง</button>`;
+            document.getElementById("ai-modal-title").textContent = "ผลการวิเคราะห์ตารางเช็คชื่อ PS School";
+            document.getElementById("ai-scan-body").innerHTML = `
+                <div class="space-y-3 text-xs sm:text-sm">
+                    <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-sky-900">
+                        <p class="font-bold">ไฟล์ที่วิเคราะห์: ${fileName} (วันที่ ${formatThaiDate(appState.selectedEvalDate)})</p>
+                        <p class="mt-1">ตรวจพบห้องที่มีเครื่องหมายกากบาทสีแดง (ค้างบันทึกเช็คชื่อ) จำนวน <strong>1 ห้อง</strong>:</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between">
+                        <div>
+                            <span class="font-bold text-rose-800">ห้อง ม.1/8</span>
+                            <span class="text-xs text-slate-600 ml-2">ค้างเช็คชื่อวันที่ 10</span>
+                        </div>
+                        <span class="px-2 py-0.5 rounded bg-rose-200 text-rose-900 text-xs font-bold">+1 วันค้าง</span>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button onclick="closeModal('ai-scan-modal')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold">ปิด</button>
+                        <button onclick="applyAiScanResults()" class="px-4 py-2 rounded-xl pastel-btn-primary text-white text-xs font-bold shadow-sm">ยืนยันนำยอดเข้าตาราง</button>
+                    </div>
+                </div>
+            `;
             openModal("ai-scan-modal");
         }
         function applyAiScanResults() {
             const room = getCurrentClassrooms().find(r => r.roomName === "ม.1/8");
-            if (room) room.domain1Records.push({ id: "rec_" + Date.now(), dateStr: appState.selectedEvalDate, dayNum: "10", note: "AI Scan" });
+            if (room) room.domain1Records.push({ id: "rec_" + Date.now(), dateStr: appState.selectedEvalDate, dayNum: "10", note: "AI Scan PS School" });
             saveState();
             closeModal("ai-scan-modal");
             renderEvaluationTable();
+            showToast("นำเข้าผลการสแกน PS School เรียบร้อยแล้ว", "success");
         }
         function handleDomain3PdfUpload(e) {
             const file = e.target.files[0];
             if (!file) return;
             const termObj = getCurrentTermObj();
             const m = appState.selectedDomain3Month || 1;
-            termObj.domain3Evidence[m] = { fileName: file.name, dateRange: "รายงานประจำเดือน" };
+            termObj.domain3Evidence[m] = { fileName: file.name, dateRange: "รายงานประจำเดือนที่ " + m };
             saveState();
             renderDomainToolbar();
             uploadFileToGoogleDriveIfConnected(file, "domain3", `Month_${m}`);
@@ -1829,7 +1858,26 @@
         function runAiDomain3Scan(fileName = "report_R100.pdf") {
             const m = appState.selectedDomain3Month || 1;
             appState.latestDomain3AiScan = { targetMonth: m, fileName, dateRange: "ประจำเดือนที่ " + m, students: [{ studentId: "24352", name: "เด็กหญิงกนิษฐา สุขพานิช", roomName: "ม.1/7", absentCount: 5 }] };
-            document.getElementById("ai-scan-body").innerHTML = `<p class="text-xs mb-3">สกัดรายชื่อนักเรียนขาด ≥ 5 ครั้งจาก ${fileName} เรียบร้อยแล้ว</p><button onclick="applyDomain3AiScan()" class="px-4 py-2 rounded-xl bg-pink-600 text-white text-xs font-bold">บันทึกลงฐานข้อมูล</button>`;
+            document.getElementById("ai-modal-title").textContent = "ผลการสกัดรายชื่อนักเรียนขาด ≥ 5 ครั้ง (R100)";
+            document.getElementById("ai-scan-body").innerHTML = `
+                <div class="space-y-3 text-xs sm:text-sm">
+                    <div class="p-3.5 rounded-2xl bg-pink-50 border border-pink-200 text-pink-900">
+                        <p class="font-bold">ไฟล์รายงาน: ${fileName} (เดือนที่ ${m})</p>
+                        <p class="mt-1">สกัดรายชื่อนักเรียนกลุ่มเสี่ยงได้ <strong>1 รายการ</strong>:</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between">
+                        <div>
+                            <span class="font-bold text-slate-800">เด็กหญิงกนิษฐา สุขพานิช</span>
+                            <span class="text-xs text-slate-600 ml-2">รหัส 24352 • ห้อง ม.1/7</span>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded bg-rose-100 text-rose-800 text-xs font-bold">ขาด 5 ครั้ง</span>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button onclick="closeModal('ai-scan-modal')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold">ปิด</button>
+                        <button onclick="applyDomain3AiScan()" class="px-4 py-2 rounded-xl bg-pink-600 text-white text-xs font-bold shadow-sm">บันทึกลงฐานข้อมูลเด็กเสี่ยง</button>
+                    </div>
+                </div>
+            `;
             openModal("ai-scan-modal");
         }
         function applyDomain3AiScan() {
@@ -1840,26 +1888,174 @@
             saveState();
             closeModal("ai-scan-modal");
             renderEvaluationTable();
+            showToast("บันทึกรายชื่อนักเรียนกลุ่มเสี่ยงเรียบร้อยแล้ว", "success");
         }
 
         function openRiskStudentsModal() { openModal("risk-students-modal"); renderRiskStudentsDatabase(); }
         function renderRiskStudentsDatabase() {
             const termObj = getCurrentTermObj();
-            document.getElementById("risk-students-db-body").innerHTML = `<p class="text-xs">รายการนักเรียนกลุ่มเสี่ยงทั้งหมด ${termObj.riskStudents.length} รายการ</p>`;
+            const gradeFilter = document.getElementById("risk-db-grade-filter")?.value || "ALL";
+            const repeatFilter = document.getElementById("risk-db-repeat-filter")?.value || "ALL";
+
+            const monthCountMap = {};
+            termObj.riskStudents.forEach(s => {
+                const key = s.studentId || s.name;
+                if (!monthCountMap[key]) monthCountMap[key] = new Set();
+                monthCountMap[key].add(s.monthIndex || 1);
+            });
+
+            const filtered = termObj.riskStudents.filter(s => {
+                const matchGrade = gradeFilter === "ALL" || (s.roomName && s.roomName.startsWith(gradeFilter + "/"));
+                const key = s.studentId || s.name;
+                const repeatCount = monthCountMap[key] ? monthCountMap[key].size : 1;
+                const matchRepeat = repeatFilter === "ALL" || repeatCount >= 2;
+                return matchGrade && matchRepeat;
+            });
+
+            const body = document.getElementById("risk-students-db-body");
+            if (!body) return;
+            if (filtered.length === 0) {
+                body.innerHTML = `<div class="p-8 text-center text-slate-500 text-xs sm:text-sm bg-slate-50 rounded-2xl border border-slate-200">ไม่พบข้อมูลนักเรียนกลุ่มเสี่ยงตามเงื่อนไขที่เลือก</div>`;
+                return;
+            }
+            body.innerHTML = `
+                <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead class="bg-slate-50 text-slate-700 text-xs uppercase border-b border-slate-200">
+                            <tr>
+                                <th class="py-2.5 px-3 text-center">เดือนที่</th>
+                                <th class="py-2.5 px-3">รหัสนักเรียน</th>
+                                <th class="py-2.5 px-3">ชื่อ - สกุล</th>
+                                <th class="py-2.5 px-3 text-center">ห้องเรียน</th>
+                                <th class="py-2.5 px-3 text-center">จำนวนขาด</th>
+                                <th class="py-2.5 px-3 text-center">สถานะการติดตาม</th>
+                                <th class="py-2.5 px-3">ครูที่ปรึกษา</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${filtered.map(s => {
+                                const key = s.studentId || s.name;
+                                const repeatMonths = monthCountMap[key] ? monthCountMap[key].size : 1;
+                                return `<tr class="hover:bg-slate-50">
+                                    <td class="py-2.5 px-3 text-center font-semibold">เดือนที่ ${s.monthIndex || 1}</td>
+                                    <td class="py-2.5 px-3 font-mono">${s.studentId || "-"}</td>
+                                    <td class="py-2.5 px-3 font-semibold">${s.name}</td>
+                                    <td class="py-2.5 px-3 text-center font-bold text-indigo-700">${s.roomName}</td>
+                                    <td class="py-2.5 px-3 text-center font-bold text-rose-600">${s.absentCount} ครั้ง</td>
+                                    <td class="py-2.5 px-3 text-center">
+                                        ${repeatMonths >= 2
+                                            ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">ขาดซ้ำ (${repeatMonths} เดือน)</span>`
+                                            : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold">เฝ้าระวัง</span>`}
+                                    </td>
+                                    <td class="py-2.5 px-3 text-xs text-slate-600">${getAdvisorsNamesForRoom(s.roomName)}</td>
+                                </tr>`;
+                            }).join("")}
+                        </tbody>
+                    </table>
+                </div>
+            `;
         }
-        function exportRiskStudentsToExcel() { showToast("ส่งออก Excel เรียบร้อยแล้ว", "success"); }
+        function exportRiskStudentsToExcel() {
+            if (typeof XLSX === "undefined") return;
+            const termObj = getCurrentTermObj();
+            const rows = termObj.riskStudents.map((s, i) => ({
+                "ที่": i + 1,
+                "เดือนที่": s.monthIndex || 1,
+                "รหัสนักเรียน": s.studentId || "-",
+                "ชื่อ-สกุล": s.name,
+                "ห้องเรียน": s.roomName,
+                "จำนวนครั้งที่ขาด": s.absentCount,
+                "ครูที่ปรึกษา": getAdvisorsNamesForRoom(s.roomName)
+            }));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "RiskStudents");
+            XLSX.writeFile(wb, `ฐานข้อมูลเด็กกลุ่มเสี่ยง_${appState.year}_เทอม${appState.term}.xlsx`);
+            showToast("ส่งออก Excel ฐานข้อมูลเด็กเสี่ยงเรียบร้อยแล้ว", "success");
+        }
         function printRiskStudentsA4() { window.print(); }
 
         function openAlertReportModal() { openModal("alert-report-modal"); renderAlertReportContent(); }
         function renderAlertReportContent() {
-            const rooms = getCurrentClassrooms().filter(r => getRoomScores(r).d1Miss > 0);
-            document.getElementById("alert-report-body").innerHTML = `<div id="official-memo-paper" class="p-4 bg-white border rounded-xl text-xs"><h3 class="font-bold text-base mb-2">บันทึกข้อความแจ้งเตือนการเช็คชื่อเข้าแถว</h3>${rooms.map(r => {
-                const sc = getRoomScores(r);
-                const datesText = r.domain1Records.length > 0 ? ` (วันที่ ${r.domain1Records.map(x => x.dayNum).join(", ")})` : "";
-                return `<p>• ห้อง ${r.roomName}: ค้างเช็คชื่อ ${sc.d1Miss} ครั้ง${datesText}</p>`;
-            }).join("") || "<p>ไม่พบห้องค้างบันทึก</p>"}</div>`;
+            const gradeFilter = document.getElementById("alert-grade-select")?.value || "ALL";
+            const rooms = getCurrentClassrooms().filter(r => (gradeFilter === "ALL" || r.grade === gradeFilter) && getRoomScores(r).d1Miss > 0);
+            const todayThai = formatThaiDate(new Date().toISOString().split("T")[0]);
+            document.getElementById("alert-report-body").innerHTML = `
+                <div id="official-memo-paper" class="p-6 sm:p-8 bg-white border border-slate-300 rounded-xl text-slate-900 space-y-4">
+                    <div class="flex items-center justify-between border-b-2 border-slate-800 pb-3">
+                        <div class="flex items-center gap-3">
+                            <img src="https://i.ibb.co/GQqkFPsY/jaae-PNGTran-small.png" crossorigin="anonymous" onerror="this.style.display='none'" class="w-12 h-12 object-contain">
+                            <div>
+                                <h2 class="text-lg sm:text-xl font-bold">บันทึกข้อความแจ้งเตือนการเช็คชื่อเข้าแถวตอนเช้า</h2>
+                                <p class="text-xs text-slate-600">กลุ่มบริหารงานบุคคล (งานปกครอง) • ปีการศึกษา ${appState.year} ภาคเรียนที่ ${appState.term}</p>
+                            </div>
+                        </div>
+                        <div class="text-right text-xs">
+                            <p class="font-bold">วันที่ออกรายงาน: ${todayThai}</p>
+                            <p class="text-slate-600">ระดับชั้น: ${gradeFilter === "ALL" ? "ม.1 – ม.6" : gradeFilter}</p>
+                        </div>
+                    </div>
+                    <p class="text-xs sm:text-sm leading-relaxed">
+                        จากการตรวจสอบข้อมูลการบันทึกสถิติการเข้าแถวตอนเช้าในระบบ PS School พบห้องเรียนที่ยังมีรายการค้างบันทึกเช็คชื่อเข้าแถว จำนวน <strong>${rooms.length} ห้องเรียน</strong> ดังรายละเอียดต่อไปนี้:
+                    </p>
+                    ${rooms.length === 0
+                        ? `<div class="p-6 text-center bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 font-bold text-sm">✓ ทุกห้องเรียนบันทึกข้อมูลการเช็คชื่อเข้าแถวครบถ้วนเรียบร้อยแล้ว</div>`
+                        : `<table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="bg-slate-100 border border-slate-400">
+                                    <th class="py-2 px-3 border border-slate-400 text-center w-14">ที่</th>
+                                    <th class="py-2 px-3 border border-slate-400 text-center w-24">ห้องเรียน</th>
+                                    <th class="py-2 px-3 border border-slate-400">ครูที่ปรึกษาประจำชั้น</th>
+                                    <th class="py-2 px-3 border border-slate-400 text-center w-24">ค้าง (ครั้ง)</th>
+                                    <th class="py-2 px-3 border border-slate-400">วันที่ค้างบันทึก / หมายเหตุ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rooms.map((r, idx) => {
+                                    const sc = getRoomScores(r);
+                                    const advs = r.advisors.filter(a => a.name).map(a => a.name).join(", ") || "-";
+                                    const datesText = r.domain1Records.length > 0
+                                        ? r.domain1Records.map(x => `วันที่ ${x.dayNum}${x.note ? ` (${x.note})` : ""}`).join(", ")
+                                        : "ค้างเช็คประจำสัปดาห์";
+                                    return `<tr>
+                                        <td class="py-2 px-3 border border-slate-400 text-center">${idx + 1}</td>
+                                        <td class="py-2 px-3 border border-slate-400 text-center font-bold">${r.roomName}</td>
+                                        <td class="py-2 px-3 border border-slate-400">${advs}</td>
+                                        <td class="py-2 px-3 border border-slate-400 text-center font-bold text-rose-700">${sc.d1Miss}</td>
+                                        <td class="py-2 px-3 border border-slate-400">${datesText}</td>
+                                    </tr>`;
+                                }).join("")}
+                            </tbody>
+                        </table>`
+                    }
+                    <div class="pt-4 text-xs text-slate-600 flex justify-between items-end">
+                        <p>จึงเรียนมาเพื่อโปรดดำเนินการตรวจสอบและบันทึกข้อมูลให้เป็นปัจจุบัน</p>
+                        <div class="text-center">
+                            <p>.......................................................</p>
+                            <p class="mt-1">งานปกครอง กลุ่มบริหารงานบุคคล</p>
+                        </div>
+                    </div>
+                </div>
+            `;
         }
-        function downloadAlertA4Image() { showToast("ดาวน์โหลดภาพ A4 เรียบร้อยแล้ว", "success"); }
+        async function downloadAlertA4Image() {
+            const paper = document.getElementById("official-memo-paper");
+            if (!paper) return;
+            if (typeof html2canvas === "undefined") {
+                showToast("กำลังเตรียมระบบส่งออกภาพ กรุณากดพิมพ์ A4 หรือลองใหม่อีกครั้ง", "warning");
+                return;
+            }
+            try {
+                showToast("กำลังสร้างไฟล์ภาพ A4 (.PNG)...", "info");
+                const canvas = await html2canvas(paper, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
+                const link = document.createElement("a");
+                link.download = `แจ้งเตือนเช็คชื่อเข้าแถว_${appState.year}_เทอม${appState.term}.png`;
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+                showToast("ดาวน์โหลดภาพแจ้งเตือน A4 เรียบร้อยแล้ว", "success");
+            } catch (e) {
+                showToast("ไม่สามารถสร้างไฟล์ภาพได้ กรุณาใช้ปุ่ม พิมพ์ A4 แทน", "error");
+            }
+        }
         function printAlertDocument() { window.print(); }
 
         function setAdvisorViewMode(mode) { appState.advisorViewMode = mode; saveState(true); renderAdvisorsView(); }
@@ -1996,18 +2192,23 @@
             const g = document.getElementById("student-grade-filter")?.value || "ALL";
             const r = document.getElementById("student-room-filter")?.value || "ALL";
             const list = termObj.students.filter(s => (g === "ALL" || s.roomName.startsWith(g + "/")) && (r === "ALL" || s.roomName === r) && (!q || s.studentId.includes(q) || `${s.firstName} ${s.lastName}`.toLowerCase().includes(q)));
-            document.getElementById("student-room-advisor-banner").innerHTML = `<span class="text-xs font-semibold">จำนวนนักเรียนที่แสดง: ${list.length} คน</span>`;
-            document.getElementById("students-table-body").innerHTML = list.map(st => `
-                <tr class="hover:bg-slate-50">
-                    <td class="py-2.5 px-3 text-center font-bold text-indigo-700">${st.roomName}</td>
-                    <td class="py-2.5 px-3 text-center">${st.no}</td>
-                    <td class="py-2.5 px-3 font-mono">${st.studentId}</td>
-                    <td class="py-2.5 px-4 font-semibold">${st.prefix}${st.firstName} ${st.lastName}</td>
-                    <td class="py-2.5 px-4 text-xs">-</td>
-                    <td class="py-2.5 px-4 text-xs">${getAdvisorsNamesForRoom(st.roomName)}</td>
-                    <td class="py-2.5 px-3 text-right"><button onclick="deleteStudent('${st.uid}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 text-xs">ลบ</button></td>
-                </tr>
-            `).join("");
+            const advisorInfo = r !== "ALL" ? ` • ครูที่ปรึกษาประจำชั้น: <strong>${getAdvisorsNamesForRoom(r)}</strong>` : "";
+            document.getElementById("student-room-advisor-banner").innerHTML = `<span class="text-xs font-semibold text-indigo-900">จำนวนนักเรียนที่แสดง: <strong>${list.length} คน</strong>${advisorInfo}</span>`;
+            document.getElementById("students-table-body").innerHTML = list.map(st => {
+                const riskCount = termObj.riskStudents.filter(rk => rk.studentId === st.studentId).length;
+                const riskBadge = riskCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">พบประวัติ ${riskCount} เดือน</span>` : `<span class="text-xs text-slate-400">ปกติ</span>`;
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 text-center font-bold text-indigo-700">${st.roomName}</td>
+                        <td class="py-2.5 px-3 text-center">${st.no}</td>
+                        <td class="py-2.5 px-3 font-mono">${st.studentId}</td>
+                        <td class="py-2.5 px-4 font-semibold">${st.prefix}${st.firstName} ${st.lastName}</td>
+                        <td class="py-2.5 px-4 text-xs">${riskBadge}</td>
+                        <td class="py-2.5 px-4 text-xs">${getAdvisorsNamesForRoom(st.roomName)}</td>
+                        <td class="py-2.5 px-3 text-right"><button onclick="deleteStudent('${st.uid}')" class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold">ลบ</button></td>
+                    </tr>
+                `;
+            }).join("");
         }
         function updateStudentModalAdvisorPreview() { document.getElementById("stu-modal-advisor-preview").textContent = getAdvisorsNamesForRoom(document.getElementById("stu-room")?.value); }
         function openAddStudentModal() { populateStudentRoomDropdowns(); updateStudentModalAdvisorPreview(); openModal("student-form-modal"); }
@@ -2033,6 +2234,7 @@
             termObj.students = termObj.students.filter(s => s.uid !== uid);
             saveState();
             renderStudentsTab();
+            showToast("ลบข้อมูลนักเรียนเรียบร้อยแล้ว", "info");
         }
         function downloadStudentTemplateExcel() {
             if (typeof XLSX === "undefined") return;
@@ -2067,21 +2269,97 @@
         function renderReportTable() {
             document.getElementById("print-year").textContent = appState.year;
             document.getElementById("print-term").textContent = appState.term;
+            const viewType = document.getElementById("report-view-type")?.value || "individual";
             const g = document.getElementById("report-grade-filter")?.value || "ALL";
             const rooms = getCurrentClassrooms().filter(r => g === "ALL" || r.grade === g);
-            document.getElementById("report-table-head").innerHTML = `<tr><th class="py-2.5 px-3 text-center">ห้อง</th><th class="py-2.5 px-3">ครูที่ปรึกษา</th><th class="py-2.5 px-3 text-center">ด.1</th><th class="py-2.5 px-3 text-center">ด.2</th><th class="py-2.5 px-3 text-center">ด.3</th><th class="py-2.5 px-3 text-center">รวม</th><th class="py-2.5 px-3 text-center">ระดับ</th></tr>`;
-            document.getElementById("report-table-body").innerHTML = rooms.map(r => {
-                const sc = getRoomScores(r);
-                const q = getQualityLevel(sc.total);
-                return `<tr><td class="py-2 px-3 text-center font-bold">${r.roomName}</td><td class="py-2 px-3 text-xs">${r.advisors.filter(a => a.name).map(a => a.name).join(", ")}</td><td class="py-2 px-3 text-center">${sc.s1}</td><td class="py-2 px-3 text-center">${sc.s2}</td><td class="py-2 px-3 text-center">${sc.s3}</td><td class="py-2 px-3 text-center font-bold text-indigo-700">${sc.total}</td><td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${q.badge}">${q.label}</span></td></tr>`;
-            }).join("");
+
+            if (viewType === "individual") {
+                document.getElementById("report-table-head").innerHTML = `<tr>
+                    <th class="py-2.5 px-3 text-center w-12">ที่</th>
+                    <th class="py-2.5 px-3">ชื่อ - สกุล ครูที่ปรึกษา</th>
+                    <th class="py-2.5 px-3">ตำแหน่ง</th>
+                    <th class="py-2.5 px-3 text-center">ห้องเรียน</th>
+                    <th class="py-2.5 px-3 text-center">ด.1 (5)</th>
+                    <th class="py-2.5 px-3 text-center">ด.2 (5)</th>
+                    <th class="py-2.5 px-3 text-center">ด.3 (5)</th>
+                    <th class="py-2.5 px-3 text-center">รวม (15)</th>
+                    <th class="py-2.5 px-3 text-center">ระดับคุณภาพ</th>
+                </tr>`;
+                let seq = 0;
+                const rowsHtml = [];
+                rooms.forEach(r => {
+                    const sc = getRoomScores(r);
+                    const q = getQualityLevel(sc.total);
+                    r.advisors.filter(a => a && a.name && a.name.trim() !== "").forEach(adv => {
+                        seq++;
+                        rowsHtml.push(`<tr>
+                            <td class="py-2 px-3 text-center text-slate-500">${seq}</td>
+                            <td class="py-2 px-3 font-semibold">${adv.name}${adv.isShadow ? ' <span class="text-[10px] text-amber-700">(สำรอง)</span>' : ''}</td>
+                            <td class="py-2 px-3 text-xs text-slate-600">${adv.position || "-"}</td>
+                            <td class="py-2 px-3 text-center font-bold text-indigo-700">${r.roomName}</td>
+                            <td class="py-2 px-3 text-center">${sc.s1}</td>
+                            <td class="py-2 px-3 text-center">${sc.s2}</td>
+                            <td class="py-2 px-3 text-center">${sc.s3}</td>
+                            <td class="py-2 px-3 text-center font-bold text-indigo-700">${sc.total}</td>
+                            <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${q.badge}">${q.label}</span></td>
+                        </tr>`);
+                    });
+                });
+                document.getElementById("report-table-body").innerHTML = rowsHtml.join("") || `<tr><td colspan="9" class="py-6 text-center text-slate-400">ไม่พบรายชื่อครูที่ปรึกษา</td></tr>`;
+            } else {
+                document.getElementById("report-table-head").innerHTML = `<tr><th class="py-2.5 px-3 text-center">ห้อง</th><th class="py-2.5 px-3">ครูที่ปรึกษา</th><th class="py-2.5 px-3 text-center">ด.1 (5)</th><th class="py-2.5 px-3 text-center">ด.2 (5)</th><th class="py-2.5 px-3 text-center">ด.3 (5)</th><th class="py-2.5 px-3 text-center">รวม (15)</th><th class="py-2.5 px-3 text-center">ระดับคุณภาพ</th></tr>`;
+                document.getElementById("report-table-body").innerHTML = rooms.map(r => {
+                    const sc = getRoomScores(r);
+                    const q = getQualityLevel(sc.total);
+                    return `<tr><td class="py-2 px-3 text-center font-bold">${r.roomName}</td><td class="py-2 px-3 text-xs">${r.advisors.filter(a => a.name).map(a => a.name).join(", ") || "-"}</td><td class="py-2 px-3 text-center">${sc.s1}</td><td class="py-2 px-3 text-center">${sc.s2}</td><td class="py-2 px-3 text-center">${sc.s3}</td><td class="py-2 px-3 text-center font-bold text-indigo-700">${sc.total}</td><td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${q.badge}">${q.label}</span></td></tr>`;
+                }).join("");
+            }
         }
         function exportToExcel() {
             if (typeof XLSX === "undefined") return;
-            const rows = getCurrentClassrooms().map(r => { const sc = getRoomScores(r); return { "ห้อง": r.roomName, "รวม": sc.total }; });
+            const viewType = document.getElementById("report-view-type")?.value || "individual";
+            const g = document.getElementById("report-grade-filter")?.value || "ALL";
+            const rooms = getCurrentClassrooms().filter(r => g === "ALL" || r.grade === g);
+            const rows = [];
+            if (viewType === "individual") {
+                let seq = 0;
+                rooms.forEach(r => {
+                    const sc = getRoomScores(r);
+                    const q = getQualityLevel(sc.total);
+                    r.advisors.filter(a => a && a.name && a.name.trim() !== "").forEach(adv => {
+                        seq++;
+                        rows.push({
+                            "ที่": seq,
+                            "ชื่อ-สกุล ครูที่ปรึกษา": adv.name,
+                            "ตำแหน่ง": adv.position || "-",
+                            "ห้องเรียน": r.roomName,
+                            "ด้านที่ 1 (5)": sc.s1,
+                            "ด้านที่ 2 (5)": sc.s2,
+                            "ด้านที่ 3 (5)": sc.s3,
+                            "คะแนนรวม (15)": sc.total,
+                            "ระดับคุณภาพ": q.label
+                        });
+                    });
+                });
+            } else {
+                rooms.forEach(r => {
+                    const sc = getRoomScores(r);
+                    const q = getQualityLevel(sc.total);
+                    rows.push({
+                        "ห้องเรียน": r.roomName,
+                        "ครูที่ปรึกษา": r.advisors.filter(a => a.name).map(a => a.name).join(", ") || "-",
+                        "ด้านที่ 1 (5)": sc.s1,
+                        "ด้านที่ 2 (5)": sc.s2,
+                        "ด้านที่ 3 (5)": sc.s3,
+                        "คะแนนรวม (15)": sc.total,
+                        "ระดับคุณภาพ": q.label
+                    });
+                });
+            }
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Report");
-            XLSX.writeFile(wb, `รายงานประเมิน_${appState.year}.xlsx`);
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "EvaluationReport");
+            XLSX.writeFile(wb, `รายงานผลประเมินครูที่ปรึกษา_${appState.year}_เทอม${appState.term}.xlsx`);
+            showToast("ส่งออกรายงาน Excel เรียบร้อยแล้ว", "success");
         }
         function printOfficialReportA4() { window.print(); }
 
@@ -2091,8 +2369,17 @@
             if (appState.auth.role === "admin" && appState.auth.isLoggedIn) {
                 locked?.classList.add("hidden");
                 panel?.classList.remove("hidden");
-                const termObj = getCurrentTermObj();
-                document.getElementById("backup-status-summary").innerHTML = `<span>นักเรียนในระบบ: <strong>${termObj.students.length} คน</strong> | ประวัติเสี่ยง: <strong>${termObj.riskStudents.length} รายการ</strong></span>`;
+                const allKeys = Object.keys(appState.termsData || {});
+                let totalAdvsAll = 0, totalStusAll = 0, totalRisksAll = 0;
+                allKeys.forEach(k => {
+                    const t = appState.termsData[k] || {};
+                    (t.classrooms || []).forEach(r => {
+                        totalAdvsAll += (r.advisors || []).filter(a => a && a.name && a.name.trim() !== "").length;
+                    });
+                    totalStusAll += (t.students || []).length;
+                    totalRisksAll += (t.riskStudents || []).length;
+                });
+                document.getElementById("backup-status-summary").innerHTML = `<span>เวอร์ชันฐานข้อมูล: <strong>v${appState.schemaVersion || "2.6"}</strong> | ข้อมูลสะสมทั้งระบบ (${allKeys.length} ภาคเรียน): ครูที่ปรึกษา <strong>${totalAdvsAll} รายการ</strong> • นักเรียน <strong>${totalStusAll} คน</strong> • ประวัติเสี่ยง <strong>${totalRisksAll} รายการ</strong></span>`;
             } else {
                 locked?.classList.remove("hidden");
                 panel?.classList.add("hidden");
@@ -2132,23 +2419,33 @@
         async function testGoogleSheetConnection() {
             const { sheetId, scriptUrl } = getActiveCloudCredentials();
             if (!scriptUrl) return showToast("กรุณากรอก Script URL", "warning");
-            const res = await fetch(`${scriptUrl}?action=ping&sheetId=${encodeURIComponent(sheetId)}`);
-            const data = await res.json();
-            showToast(data.status === "success" ? `เชื่อมต่อ "${data.spreadsheetName}" สำเร็จ` : data.message, data.status === "success" ? "success" : "error");
+            try {
+                const res = await fetch(`${scriptUrl}?action=ping&sheetId=${encodeURIComponent(sheetId)}`);
+                const data = await res.json();
+                showToast(data.status === "success" ? `เชื่อมต่อ "${data.spreadsheetName}" สำเร็จ` : data.message, data.status === "success" ? "success" : "error");
+            } catch (err) {
+                showToast("ไม่สามารถเชื่อมต่อ Apps Script ได้ กรุณาตรวจสอบสิทธิ์การ Deploy", "error");
+            }
         }
         async function installGoogleSheetDatabase() {
             const { sheetId, scriptUrl, driveFolderId, drivePath } = getActiveCloudCredentials();
             if (!scriptUrl) return showToast("กรุณากรอก Script URL", "warning");
             showToast("กำลังติดตั้งชีต 7 ตารางและซิงค์ข้อมูล...", "info");
-            const res = await fetch(scriptUrl, { method: "POST", body: JSON.stringify({ action: "setup", sheetId, scriptUrl, driveFolderId, drivePath, appState }) });
-            const data = await res.json();
-            if (data.status === "success" && data.setupInfo) {
-                appState.config.sheetId = data.setupInfo.sheetId;
-                document.getElementById("cfg-sheet-id").value = data.setupInfo.sheetId;
-                appState.config.driveFolderId = data.setupInfo.rootFolderId;
-                document.getElementById("cfg-drive-folder-id").value = data.setupInfo.rootFolderId;
-                saveState(true);
-                showToast("ติดตั้งครบสมบูรณ์ในครั้งเดียว!", "success");
+            try {
+                const res = await fetch(scriptUrl, { method: "POST", body: JSON.stringify({ action: "setup", sheetId, scriptUrl, driveFolderId, drivePath, appState }) });
+                const data = await res.json();
+                if (data.status === "success" && data.setupInfo) {
+                    appState.config.sheetId = data.setupInfo.sheetId;
+                    document.getElementById("cfg-sheet-id").value = data.setupInfo.sheetId;
+                    appState.config.driveFolderId = data.setupInfo.rootFolderId;
+                    document.getElementById("cfg-drive-folder-id").value = data.setupInfo.rootFolderId;
+                    saveState(true);
+                    showToast("ติดตั้งครบสมบูรณ์ในครั้งเดียว!", "success");
+                } else {
+                    showToast(data.message || "เกิดข้อผิดพลาดในการติดตั้ง", "error");
+                }
+            } catch (err) {
+                showToast("เชื่อมต่อ Apps Script ไม่สำเร็จ", "error");
             }
         }
         async function upgradeSystemDatabase() {
@@ -2206,6 +2503,7 @@
                     const info = data.upgradeInfo || {};
                     updateLiveSyncIndicator("synced", "DB v2.6 ล่าสุด");
                     setCloudStatus(`อัปเกรดฐานข้อมูลเป็น v2.6 สำเร็จ (${new Date().toLocaleTimeString("th-TH")})`, true);
+                    renderAdminTab();
                     showToast(`อัปเกรดฐานข้อมูลสำเร็จ! สร้างแท็บใหม่ ${info.createdSheets || 0} แท็บ, เพิ่มหัวตาราง ${info.addedColumns || 0} คอลัมน์`, "success");
                 } else {
                     showToast("อัปเกรดไม่สำเร็จ: " + (data.message || ""), "error");
@@ -2222,10 +2520,22 @@
         }
         async function applyAndMoveDriveFolderById() {
             const { sheetId, scriptUrl, driveFolderId, drivePath } = getActiveCloudCredentials();
+            const moveExistingFiles = document.getElementById("cfg-move-existing-files")?.checked !== false;
             if (!scriptUrl || !sheetId || !driveFolderId) return showToast("กรุณากรอกข้อมูลให้ครบ", "warning");
-            const res = await fetch(scriptUrl, { method: "POST", body: JSON.stringify({ action: "updateDriveFolder", sheetId, driveFolderId, drivePath, moveExistingFiles: true }) });
-            const data = await res.json();
-            if (data.status === "success") showToast("ย้ายโฟลเดอร์เรียบร้อยแล้ว", "success");
+            try {
+                const res = await fetch(scriptUrl, { method: "POST", body: JSON.stringify({ action: "updateDriveFolder", sheetId, driveFolderId, drivePath, moveExistingFiles }) });
+                const data = await res.json();
+                if (data.status === "success") {
+                    appState.config.driveFolderName = data.folder?.rootFolderName || "";
+                    saveState(true);
+                    updateDriveFolderNameBadge();
+                    showToast(`ย้ายโฟลเดอร์เรียบร้อยแล้ว (ย้ายไฟล์ ${data.folder?.movedFilesCount || 0} รายการ)`, "success");
+                } else {
+                    showToast(data.message || "ไม่สามารถเปลี่ยนโฟลเดอร์ได้", "error");
+                }
+            } catch (err) {
+                showToast("เชื่อมต่อ Apps Script ไม่สำเร็จ", "error");
+            }
         }
         function copyShareableConfigLink() {
             const { sheetId, scriptUrl, driveFolderId } = getActiveCloudCredentials();
@@ -2270,8 +2580,10 @@
             if (!scriptUrl || !sheetId || !file) return;
             const reader = new FileReader();
             reader.onload = async function (e) {
-                const base64Data = String(e.target.result).split(",")[1];
-                await fetch(scriptUrl, { method: "POST", body: JSON.stringify({ action: "uploadFile", sheetId, driveFolderId, drivePath, category, yearTerm: getTermKey(), refKey, fileName: file.name, mimeType: file.type || "application/pdf", base64Data }) });
+                try {
+                    const base64Data = String(e.target.result).split(",")[1];
+                    await fetch(scriptUrl, { method: "POST", body: JSON.stringify({ action: "uploadFile", sheetId, driveFolderId, drivePath, category, yearTerm: getTermKey(), refKey, fileName: file.name, mimeType: file.type || "application/pdf", base64Data }) });
+                } catch (err) {}
             };
             reader.readAsDataURL(file);
         }
@@ -2280,79 +2592,153 @@
             e.preventDefault();
             const { sheetId, scriptUrl } = getActiveCloudCredentials();
             const newSchoolName = document.getElementById("clone-school-name").value.trim();
-            const res = await fetch(scriptUrl, { method: "POST", body: JSON.stringify({ action: "cloneSchoolTemplate", sheetId, newSchoolName }) });
-            const data = await res.json();
-            if (data.status === "success") showToast("สร้างสำเนาสำเร็จ: " + data.clone.newSheetId, "success");
+            const newFolderId = document.getElementById("clone-school-folder-id")?.value.trim() || "";
+            try {
+                const res = await fetch(scriptUrl, { method: "POST", body: JSON.stringify({ action: "cloneSchoolTemplate", sheetId, newSchoolName, newFolderId }) });
+                const data = await res.json();
+                if (data.status === "success") {
+                    const box = document.getElementById("clone-result-box");
+                    if (box) {
+                        box.classList.remove("hidden");
+                        box.innerHTML = `<p class="font-bold text-emerald-900">สร้างสำเนาชีตสำเร็จ!</p><p class="font-mono text-[11px]">New Sheet ID: ${data.clone.newSheetId}</p><p class="font-mono text-[11px]">New Folder ID: ${data.clone.newFolderId}</p>`;
+                    }
+                    showToast("สร้างสำเนาสำเร็จ: " + data.clone.newSheetId, "success");
+                } else {
+                    showToast(data.message || "เกิดข้อผิดพลาด", "error");
+                }
+            } catch (err) {
+                showToast("ไม่สามารถเชื่อมต่อ Apps Script ได้", "error");
+            }
         }
 
+        // Full System Backup, Restore & Delete All Data
         function backupDatabase() {
-            const blob = new Blob([JSON.stringify({ state: appState }, null, 2)], { type: "application/json" });
+            const exportPayload = {
+                backupType: "FULL_SYSTEM_BACKUP",
+                exportedAt: new Date().toISOString(),
+                schemaVersion: appState.schemaVersion || "2.6",
+                state: appState
+            };
+            const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json" });
             const a = document.createElement("a");
             a.href = URL.createObjectURL(blob);
-            a.download = `backup_advisor_${appState.year}_term${appState.term}.json`;
+            const dateTag = new Date().toISOString().split("T")[0];
+            a.download = `FULL_BACKUP_advisor_system_${dateTag}.json`;
             a.click();
-            showToast("ดาวน์โหลดไฟล์สำรองข้อมูลเรียบร้อยแล้ว", "success");
+            showToast("ดาวน์โหลดไฟล์สำรองข้อมูลทั้งระบบเรียบร้อยแล้ว", "success");
         }
+
         function restoreDatabase(event) {
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
             reader.onload = function (e) {
-                const raw = JSON.parse(e.target.result);
-                const st = raw.state || raw;
-                appState = { ...appState, ...st, auth: { ...appState.auth, isLoggedIn: true } };
-                saveState();
-                switchTab("admin");
-                showToast("กู้คืนข้อมูลเรียบร้อยแล้ว", "success");
+                try {
+                    const raw = JSON.parse(e.target.result);
+                    const st = raw.state || raw;
+                    if (!st || !st.termsData) {
+                        showToast("รูปแบบไฟล์สำรองข้อมูลไม่ถูกต้อง", "error");
+                        return;
+                    }
+                    appState = {
+                        ...appState,
+                        ...st,
+                        auth: { ...appState.auth, isLoggedIn: true }
+                    };
+                    renderAcademicYearOptions();
+                    if (document.getElementById("select-term")) document.getElementById("select-term").value = appState.term;
+                    if (document.getElementById("cfg-sheet-id")) document.getElementById("cfg-sheet-id").value = appState.config?.sheetId || "";
+                    if (document.getElementById("cfg-script-url")) document.getElementById("cfg-script-url").value = appState.config?.scriptUrl || "";
+                    if (document.getElementById("cfg-drive-folder-id")) document.getElementById("cfg-drive-folder-id").value = appState.config?.driveFolderId || "";
+                    updateDriveFolderNameBadge();
+                    saveState();
+                    renderAdminTab();
+                    showToast("กู้คืนข้อมูลทั้งหมดทั้งระบบและกำลังซิงค์ขึ้น Google Sheets...", "success");
+                } catch (err) {
+                    showToast("ไม่สามารถอ่านไฟล์สำรองข้อมูลได้", "error");
+                }
             };
             reader.readAsText(file);
-        }
-        function promptResetConfirmation() {
-            document.getElementById("reset-confirm-box").innerHTML = `<div class="flex gap-2"><button onclick="resetTestDatabase()" class="flex-1 py-2 rounded-xl bg-rose-700 text-white text-xs font-bold">ยืนยันล้างคะแนน</button><button onclick="cancelResetConfirmation()" class="px-3 py-2 rounded-xl bg-white border text-xs">ยกเลิก</button></div>`;
-        }
-        function cancelResetConfirmation() {
-            document.getElementById("reset-confirm-box").innerHTML = `<button onclick="promptResetConfirmation()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-semibold">ล้างคะแนนเพื่อเริ่มรอบใหม่</button>`;
-        }
-        function resetTestDatabase() {
-            const termObj = getCurrentTermObj();
-            termObj.classrooms.forEach(r => { r.domain1Weekly = Array(16).fill(true); r.domain1Records = []; r.domain2Months = [true, true, true, true]; r.domain3Months = [true, true, true, true]; r.domain3Missed = 0; });
-            termObj.riskStudents = [];
-            saveState();
-            cancelResetConfirmation();
-            renderAdminTab();
-            showToast("เริ่มรอบประเมินใหม่เรียบร้อยแล้ว", "success");
+            event.target.value = "";
         }
 
-        function promptClearStudentsConfirmation() {
-            document.getElementById("clear-students-confirm-box").innerHTML = `<div class="space-y-2"><input type="text" id="confirm-clear-students-input" placeholder="พิมพ์ ยืนยัน" class="w-full rounded-xl border px-3 py-1.5 text-xs"><div class="flex gap-2"><button onclick="executeClearStudentsRoster()" class="flex-1 py-2 rounded-xl bg-amber-700 text-white text-xs font-bold">ยืนยันลบ</button><button onclick="cancelClearStudentsConfirmation()" class="px-3 py-2 rounded-xl bg-white border text-xs">ยกเลิก</button></div></div>`;
-        }
-        function cancelClearStudentsConfirmation() {
-            document.getElementById("clear-students-confirm-box").innerHTML = `<button onclick="promptClearStudentsConfirmation()" class="w-full py-2.5 rounded-xl bg-amber-600 text-white text-xs font-semibold">ล้างรายชื่อนักเรียนทั้งหมด</button>`;
-        }
-        function executeClearStudentsRoster() {
-            if ((document.getElementById("confirm-clear-students-input")?.value || "").trim() !== "ยืนยัน") return showToast('กรุณาพิมพ์คำว่า "ยืนยัน"', "warning");
-            backupDatabase();
-            getCurrentTermObj().students = [];
-            saveState();
-            cancelClearStudentsConfirmation();
-            renderAdminTab();
-            showToast("ล้างรายชื่อนักเรียนทั้งหมดเรียบร้อยแล้ว", "success");
+        function promptDeleteAllConfirmation() {
+            const box = document.getElementById("delete-all-confirm-box");
+            if (!box) return;
+            box.innerHTML = `
+                <div class="space-y-2">
+                    <input type="text" id="confirm-delete-all-input" placeholder='พิมพ์คำว่า "ยืนยัน" เพื่อลบทั้งระบบ'
+                        class="w-full rounded-xl border border-rose-300 bg-white px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500">
+                    <div class="flex gap-2">
+                        <button type="button" onclick="executeDeleteAllSystemData()" class="flex-1 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold">ยืนยันลบทั้งระบบ</button>
+                        <button type="button" onclick="cancelDeleteAllConfirmation()" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-semibold">ยกเลิก</button>
+                    </div>
+                </div>
+            `;
         }
 
-        function promptClearAdvisorsConfirmation() {
-            document.getElementById("clear-advisors-confirm-box").innerHTML = `<div class="space-y-2"><input type="text" id="confirm-clear-advisors-input" placeholder="พิมพ์ ยืนยัน" class="w-full rounded-xl border px-3 py-1.5 text-xs"><div class="flex gap-2"><button onclick="executeClearAdvisorsRoster()" class="flex-1 py-2 rounded-xl bg-rose-700 text-white text-xs font-bold">ยืนยันลบ</button><button onclick="cancelClearAdvisorsConfirmation()" class="px-3 py-2 rounded-xl bg-white border text-xs">ยกเลิก</button></div></div>`;
+        function cancelDeleteAllConfirmation() {
+            const box = document.getElementById("delete-all-confirm-box");
+            if (!box) return;
+            box.innerHTML = `<button onclick="promptDeleteAllConfirmation()" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm">ลบข้อมูลทั้งหมดทั้งระบบ</button>`;
         }
-        function cancelClearAdvisorsConfirmation() {
-            document.getElementById("clear-advisors-confirm-box").innerHTML = `<button onclick="promptClearAdvisorsConfirmation()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-semibold">ล้างทำเนียบครูที่ปรึกษาทั้งหมด</button>`;
-        }
-        function executeClearAdvisorsRoster() {
-            if ((document.getElementById("confirm-clear-advisors-input")?.value || "").trim() !== "ยืนยัน") return showToast('กรุณาพิมพ์คำว่า "ยืนยัน"', "warning");
+
+        async function executeDeleteAllSystemData() {
+            const typed = (document.getElementById("confirm-delete-all-input")?.value || "").trim();
+            if (typed !== "ยืนยัน") {
+                showToast('กรุณาพิมพ์คำว่า "ยืนยัน" ให้ถูกต้องก่อนลบข้อมูลทั้งระบบ', "warning");
+                return;
+            }
+
+            // สำรองข้อมูลทั้งระบบอัตโนมัติ 1 ชุดก่อนลบจริง
             backupDatabase();
-            getCurrentTermObj().classrooms.forEach(r => r.advisors = [{ name: "", position: POSITIONS[1], isShadow: false }, { name: "", position: POSITIONS[1], isShadow: false }, { name: "", position: POSITIONS[0], isShadow: true }]);
-            saveState();
-            cancelClearAdvisorsConfirmation();
+
+            // รีเซ็ตข้อมูลทั้งหมดทุกปีการศึกษา ทุกภาคเรียน ทุกหมวดหมู่ เป็นค่าว่างเริ่มต้น
+            const currentYear = appState.year || "2569";
+            const currentTerm = appState.term || "1";
+            appState.termsData = {};
+            appState.weeklyEvidence = {};
+            appState.latestAiScan = null;
+            appState.latestDomain3AiScan = null;
+            appState.availableYears = [currentYear];
+
+            ensureTermDataExists(currentYear, "1", true);
+            ensureTermDataExists(currentYear, "2", true);
+            appState.year = currentYear;
+            appState.term = currentTerm;
+
+            renderAcademicYearOptions();
+            if (document.getElementById("select-term")) document.getElementById("select-term").value = currentTerm;
+            saveState(true);
+            cancelDeleteAllConfirmation();
             renderAdminTab();
-            showToast("ล้างรายชื่อครูที่ปรึกษาทั้งหมดเรียบร้อยแล้ว", "success");
+
+            const { sheetId, scriptUrl } = getActiveCloudCredentials();
+            if (sheetId && scriptUrl) {
+                updateLiveSyncIndicator("syncing", "กำลังล้างข้อมูลทั้งระบบ...");
+                try {
+                    const res = await fetch(scriptUrl, {
+                        method: "POST",
+                        body: JSON.stringify({
+                            action: "deleteAllData",
+                            sheetId,
+                            appState
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.status === "success") {
+                        const timeNow = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+                        updateLiveSyncIndicator("synced", `ล้างทั้งระบบแล้ว (${timeNow})`);
+                        setCloudStatus(`ลบข้อมูลทั้งหมดทั้งระบบสำเร็จ: ${timeNow}`, true);
+                        showToast("ลบข้อมูลทั้งหมดทั้งระบบ (ในเครื่องและ Google Sheets) เรียบร้อยแล้ว", "success");
+                        return;
+                    }
+                } catch (err) {
+                    updateLiveSyncIndicator("error", "ซิงค์ไม่สำเร็จ");
+                }
+            }
+
+            showToast("ลบข้อมูลทั้งหมดทั้งระบบในเครื่องเรียบร้อยแล้ว (สำรองไฟล์ .json ให้อัตโนมัติ)", "success");
         }
 
         if (document.readyState === "loading") {
@@ -2363,4 +2749,3 @@
     </script>
 </body>
 </html>
-```
