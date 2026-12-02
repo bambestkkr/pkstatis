@@ -228,7 +228,7 @@
                             <i data-lucide="bell-ring" class="w-6 h-6"></i>
                         </div>
                         <div>
-                            <h3 class="text-base sm:text-lg font-bold text-slate-800">บันทึกข้อความแจ้งเตือนการเช็คชื่อเข้าแถว (เฉพาะห้องค้างบันทึก)</h3>
+                            <h3 class="text-base sm:text-lg font-bold text-slate-800">รายงานสรุปการเช็คชื่อเข้าแถวประจำเดือน (เฉพาะห้องค้างบันทึก)</h3>
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
@@ -639,7 +639,7 @@
                                 <i data-lucide="refresh-cw" class="w-4 h-4"></i> ดึงข้อมูลล่าสุดจาก Sheets
                             </button>
                             <button onclick="switchTab('evaluation'); setEvalDomain(1); setTimeout(() => openAlertReportModal(), 100);" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-md transition">
-                                <i data-lucide="bell-ring" class="w-4 h-4"></i> พิมพ์ / โหลดภาพแจ้งเตือน (A4)
+                                <i data-lucide="bell-ring" class="w-4 h-4"></i> พิมพ์ / โหลดภาพรายงาน (A4)
                             </button>
                         </div>
                     </div>
@@ -1625,7 +1625,7 @@
                             </button>
                         </div>
                         <button onclick="openAlertReportModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5">
-                            <i data-lucide="bell-ring" class="w-4 h-4 text-amber-400"></i> ออกใบแจ้งเตือน
+                            <i data-lucide="bell-ring" class="w-4 h-4 text-amber-400"></i> ออกรายงานประจำเดือน
                         </button>
                     </div>
                 `;
@@ -1786,7 +1786,7 @@
             if (!room) return;
             const dateStr = document.getElementById("missed-date-picker")?.value || appState.selectedEvalDate;
             const dayNum = (document.getElementById("missed-day-num-input")?.value || "").trim();
-            const note = (document.getElementById("missed-date-note")?.value || "").trim() || "บันทึกเพิ่มรายวัน";
+            const note = (document.getElementById("missed-date-note")?.value || "").trim();
             if (!dayNum) {
                 showToast("กรุณาระบุเลขวันที่ค้างเช็ค", "warning");
                 return;
@@ -1982,12 +1982,9 @@
             document.getElementById("alert-report-body").innerHTML = `
                 <div id="official-memo-paper" class="p-6 sm:p-8 bg-white border border-slate-300 rounded-xl text-slate-900 space-y-4">
                     <div class="flex items-center justify-between border-b-2 border-slate-800 pb-3">
-                        <div class="flex items-center gap-3">
-                            <img src="https://i.ibb.co/GQqkFPsY/jaae-PNGTran-small.png" crossorigin="anonymous" onerror="this.style.display='none'" class="w-12 h-12 object-contain">
-                            <div>
-                                <h2 class="text-lg sm:text-xl font-bold">บันทึกข้อความแจ้งเตือนการเช็คชื่อเข้าแถวตอนเช้า</h2>
-                                <p class="text-xs text-slate-600">กลุ่มบริหารงานบุคคล (งานปกครอง) • ปีการศึกษา ${appState.year} ภาคเรียนที่ ${appState.term}</p>
-                            </div>
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-bold">รายงานสรุปการเช็คชื่อเข้าแถวประจำเดือน</h2>
+                            <p class="text-xs text-slate-600">กลุ่มบริหารงานบุคคล (งานปกครอง) • ปีการศึกษา ${appState.year} ภาคเรียนที่ ${appState.term}</p>
                         </div>
                         <div class="text-right text-xs">
                             <p class="font-bold">วันที่ออกรายงาน: ${todayThai}</p>
@@ -2014,7 +2011,10 @@
                                     const sc = getRoomScores(r);
                                     const advs = r.advisors.filter(a => a.name).map(a => a.name).join(", ") || "-";
                                     const datesText = r.domain1Records.length > 0
-                                        ? r.domain1Records.map(x => `วันที่ ${x.dayNum}${x.note ? ` (${x.note})` : ""}`).join(", ")
+                                        ? r.domain1Records.map(x => {
+                                            const cleanNote = (x.note || "").replace(/\(?\s*บันทึกเพิ่มรายวัน\s*\)?/g, "").trim();
+                                            return `วันที่ ${x.dayNum}${cleanNote ? ` (${cleanNote})` : ""}`;
+                                        }).join(", ")
                                         : "ค้างเช็คประจำสัปดาห์";
                                     return `<tr>
                                         <td class="py-2 px-3 border border-slate-400 text-center">${idx + 1}</td>
@@ -2027,11 +2027,18 @@
                             </tbody>
                         </table>`
                     }
-                    <div class="pt-4 text-xs text-slate-600 flex justify-between items-end">
-                        <p>จึงเรียนมาเพื่อโปรดดำเนินการตรวจสอบและบันทึกข้อมูลให้เป็นปัจจุบัน</p>
-                        <div class="text-center">
-                            <p>.......................................................</p>
-                            <p class="mt-1">งานปกครอง กลุ่มบริหารงานบุคคล</p>
+                    <div class="pt-6 text-xs text-slate-700 flex flex-col items-end">
+                        <div class="w-full sm:w-80 space-y-5">
+                            <div class="space-y-4">
+                                <p class="text-slate-600 font-medium">ความเห็น / ข้อสั่งการเพิ่มเติม :</p>
+                                <div class="border-b border-dotted border-slate-500 h-4"></div>
+                                <div class="border-b border-dotted border-slate-500 h-4"></div>
+                            </div>
+                            <div class="text-center pt-4">
+                                <p>ลงชื่อ .......................................................</p>
+                                <p class="mt-1.5">( นางสาวสิริขวัญ  สายประเสริฐ )</p>
+                                <p class="mt-1 font-semibold text-slate-900">รองผู้อำนวยการกลุ่มบริหารงานบุคคล</p>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -2048,10 +2055,10 @@
                 showToast("กำลังสร้างไฟล์ภาพ A4 (.PNG)...", "info");
                 const canvas = await html2canvas(paper, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
                 const link = document.createElement("a");
-                link.download = `แจ้งเตือนเช็คชื่อเข้าแถว_${appState.year}_เทอม${appState.term}.png`;
+                link.download = `รายงานสรุปเช็คชื่อเข้าแถว_${appState.year}_เทอม${appState.term}.png`;
                 link.href = canvas.toDataURL("image/png");
                 link.click();
-                showToast("ดาวน์โหลดภาพแจ้งเตือน A4 เรียบร้อยแล้ว", "success");
+                showToast("ดาวน์โหลดภาพรายงาน A4 เรียบร้อยแล้ว", "success");
             } catch (e) {
                 showToast("ไม่สามารถสร้างไฟล์ภาพได้ กรุณาใช้ปุ่ม พิมพ์ A4 แทน", "error");
             }
