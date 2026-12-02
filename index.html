@@ -81,13 +81,68 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
         @media print {
-            body { background: #ffffff !important; color: #000000 !important; }
+            html, body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
             .no-print { display: none !important; }
             .print-only { display: block !important; }
-            .glass-card { box-shadow: none !important; border: none !important; background: #ffffff !important; }
-            table { border-collapse: collapse !important; width: 100% !important; font-size: 10.5pt !important; }
-            th, td { border: 1px solid #000000 !important; padding: 5px 7px !important; color: #000000 !important; }
-            @page { size: A4 portrait; margin: 1.5cm; }
+            .glass-card { box-shadow: none !important; border: none !important; background: #ffffff !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+            
+            /* ซ่อนพื้นหลังสีเทาของ Modal และขยายเอกสารให้เต็มหน้า A4 สีขาวล้วน */
+            body.printing-alert-memo #protected-app-wrapper > header,
+            body.printing-alert-memo #protected-app-wrapper > nav,
+            body.printing-alert-memo #protected-app-wrapper > main {
+                display: none !important;
+            }
+            body.printing-alert-memo #alert-report-modal {
+                position: static !important;
+                inset: auto !important;
+                background: #ffffff !important;
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                display: block !important;
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            body.printing-alert-memo #alert-report-modal > div {
+                max-width: 100% !important;
+                width: 100% !important;
+                max-height: none !important;
+                overflow: visible !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+                background: #ffffff !important;
+            }
+            body.printing-alert-memo #alert-report-body {
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            body.printing-alert-memo #official-memo-paper {
+                border: none !important;
+                border-radius: 0 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                background: #ffffff !important;
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+
+            table { border-collapse: collapse !important; width: 100% !important; font-size: 9.5pt !important; }
+            th, td { border: 1px solid #000000 !important; padding: 4px 6px !important; color: #000000 !important; line-height: 1.35 !important; }
+            @page { size: A4 portrait; margin: 1.2cm 1.4cm; }
         }
     </style>
 </head>
@@ -1996,14 +2051,14 @@
                     </p>
                     ${rooms.length === 0
                         ? `<div class="p-6 text-center bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 font-bold text-sm">✓ ทุกห้องเรียนบันทึกข้อมูลการเช็คชื่อเข้าแถวครบถ้วนเรียบร้อยแล้ว</div>`
-                        : `<table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        : `<table class="w-full text-left border-collapse text-xs sm:text-sm table-fixed">
                             <thead>
                                 <tr class="bg-slate-100 border border-slate-400">
-                                    <th class="py-2 px-3 border border-slate-400 text-center w-14">ที่</th>
-                                    <th class="py-2 px-3 border border-slate-400 text-center w-24">ห้องเรียน</th>
-                                    <th class="py-2 px-3 border border-slate-400">ครูที่ปรึกษาประจำชั้น</th>
-                                    <th class="py-2 px-3 border border-slate-400 text-center w-24">ค้าง (ครั้ง)</th>
-                                    <th class="py-2 px-3 border border-slate-400">วันที่ค้างบันทึก / หมายเหตุ</th>
+                                    <th class="py-2 px-1.5 border border-slate-400 text-center w-[7%]">ที่</th>
+                                    <th class="py-2 px-1.5 border border-slate-400 text-center w-[11%]">ห้องเรียน</th>
+                                    <th class="py-2 px-2.5 border border-slate-400 w-[37%]">ครูที่ปรึกษาประจำชั้น</th>
+                                    <th class="py-2 px-1.5 border border-slate-400 text-center w-[11%]">ค้าง (ครั้ง)</th>
+                                    <th class="py-2 px-2.5 border border-slate-400 w-[34%]">วันที่ค้างบันทึก / หมายเหตุ</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -2017,24 +2072,24 @@
                                         }).join(", ")
                                         : "ค้างเช็คประจำสัปดาห์";
                                     return `<tr>
-                                        <td class="py-2 px-3 border border-slate-400 text-center">${idx + 1}</td>
-                                        <td class="py-2 px-3 border border-slate-400 text-center font-bold">${r.roomName}</td>
-                                        <td class="py-2 px-3 border border-slate-400">${advs}</td>
-                                        <td class="py-2 px-3 border border-slate-400 text-center font-bold text-rose-700">${sc.d1Miss}</td>
-                                        <td class="py-2 px-3 border border-slate-400">${datesText}</td>
+                                        <td class="py-1.5 px-1.5 border border-slate-400 text-center align-top">${idx + 1}</td>
+                                        <td class="py-1.5 px-1.5 border border-slate-400 text-center font-bold align-top">${r.roomName}</td>
+                                        <td class="py-1.5 px-2.5 border border-slate-400 align-top break-words">${advs}</td>
+                                        <td class="py-1.5 px-1.5 border border-slate-400 text-center font-bold text-rose-700 align-top">${sc.d1Miss}</td>
+                                        <td class="py-1.5 px-2.5 border border-slate-400 align-top break-words">${datesText}</td>
                                     </tr>`;
                                 }).join("")}
                             </tbody>
                         </table>`
                     }
-                    <div class="pt-6 text-xs text-slate-700 flex flex-col items-end">
-                        <div class="w-full sm:w-80 space-y-5">
-                            <div class="space-y-4">
+                    <div class="pt-5 text-xs text-slate-700 flex flex-col items-end">
+                        <div class="w-full sm:w-80 space-y-4">
+                            <div class="space-y-3.5">
                                 <p class="text-slate-600 font-medium">ความเห็น / ข้อสั่งการเพิ่มเติม :</p>
-                                <div class="border-b border-dotted border-slate-500 h-4"></div>
-                                <div class="border-b border-dotted border-slate-500 h-4"></div>
+                                <div class="border-b border-dotted border-slate-500 h-3.5"></div>
+                                <div class="border-b border-dotted border-slate-500 h-3.5"></div>
                             </div>
-                            <div class="text-center pt-4">
+                            <div class="text-center pt-3">
                                 <p>ลงชื่อ .......................................................</p>
                                 <p class="mt-1.5">( นางสาวสิริขวัญ  สายประเสริฐ )</p>
                                 <p class="mt-1 font-semibold text-slate-900">รองผู้อำนวยการกลุ่มบริหารงานบุคคล</p>
@@ -2063,7 +2118,13 @@
                 showToast("ไม่สามารถสร้างไฟล์ภาพได้ กรุณาใช้ปุ่ม พิมพ์ A4 แทน", "error");
             }
         }
-        function printAlertDocument() { window.print(); }
+        function printAlertDocument() {
+            document.body.classList.add("printing-alert-memo");
+            const cleanup = () => document.body.classList.remove("printing-alert-memo");
+            window.addEventListener("afterprint", cleanup, { once: true });
+            window.print();
+            setTimeout(cleanup, 1500);
+        }
 
         function setAdvisorViewMode(mode) { appState.advisorViewMode = mode; saveState(true); renderAdvisorsView(); }
         function getFilteredAdvisorRooms() {
