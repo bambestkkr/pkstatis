@@ -13,10 +13,10 @@
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Prompt & Inter -->
+    <!-- Google Fonts: Prompt, Inter & Sarabun (Thai Government Report Standard) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&family=Sarabun:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- SheetJS for real Excel Export & Import -->
@@ -80,8 +80,55 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+        /* มาตรฐานฟอนต์ราชการไทยสำหรับเอกสารรายงาน */
+        .thai-gov-doc {
+            font-family: 'TH Sarabun New', 'TH Sarabun PSK', 'Sarabun', sans-serif;
+            color: #000000;
+            line-height: 1.35;
+        }
+        .thai-gov-doc .gov-doc-title {
+            font-size: 19pt;
+            font-weight: 700;
+            line-height: 1.25;
+        }
+        .thai-gov-doc .gov-doc-subtitle {
+            font-size: 16pt;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+        .thai-gov-doc .gov-doc-body {
+            font-size: 15pt;
+            line-height: 1.35;
+        }
+        .thai-gov-doc table.gov-table {
+            table-layout: fixed;
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .thai-gov-doc table.gov-table th {
+            font-size: 15pt;
+            font-weight: 700;
+            padding: 4px 6px;
+            border: 1px solid #000000;
+        }
+        .thai-gov-doc table.gov-table td {
+            font-size: 14.5pt;
+            padding: 4px 6px;
+            border: 1px solid #000000;
+            vertical-align: top;
+        }
+        .gov-signature-block {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
         @media print {
+            @page {
+                size: A4 portrait;
+                margin: 2.5cm 2.0cm 2.0cm 3.0cm; /* บน 2.5 ซม., ขวา 2.0 ซม., ล่าง 2.0 ซม., ซ้าย 3.0 ซม. */
+            }
             html, body {
+                font-family: 'TH Sarabun New', 'TH Sarabun PSK', 'Sarabun', sans-serif !important;
                 background: #ffffff !important;
                 color: #000000 !important;
                 margin: 0 !important;
@@ -89,12 +136,28 @@
                 width: 100% !important;
                 height: auto !important;
                 overflow: visible !important;
+                font-size: 15pt !important;
+                line-height: 1.35 !important;
             }
             .no-print { display: none !important; }
             .print-only { display: block !important; }
-            .glass-card { box-shadow: none !important; border: none !important; background: #ffffff !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-            
-            /* ซ่อนพื้นหลังสีเทาของ Modal และขยายเอกสารให้เต็มหน้า A4 สีขาวล้วน */
+            .glass-card {
+                box-shadow: none !important;
+                border: none !important;
+                background: #ffffff !important;
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            main {
+                max-width: 100% !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+
+            /* พิมพ์เฉพาะเอกสารรายงานสรุปการเช็คชื่อเข้าแถวประจำเดือน */
             body.printing-alert-memo #protected-app-wrapper > header,
             body.printing-alert-memo #protected-app-wrapper > nav,
             body.printing-alert-memo #protected-app-wrapper > main {
@@ -136,13 +199,87 @@
                 margin: 0 !important;
                 width: 100% !important;
                 background: #ffffff !important;
-                page-break-inside: avoid;
-                break-inside: avoid;
             }
 
-            table { border-collapse: collapse !important; width: 100% !important; font-size: 9.5pt !important; }
-            th, td { border: 1px solid #000000 !important; padding: 4px 6px !important; color: #000000 !important; line-height: 1.35 !important; }
-            @page { size: A4 portrait; margin: 1.2cm 1.4cm; }
+            /* พิมพ์เฉพาะฐานข้อมูลนักเรียนกลุ่มเสี่ยง */
+            body.printing-risk-modal #protected-app-wrapper > header,
+            body.printing-risk-modal #protected-app-wrapper > nav,
+            body.printing-risk-modal #protected-app-wrapper > main {
+                display: none !important;
+            }
+            body.printing-risk-modal #risk-students-modal {
+                position: static !important;
+                inset: auto !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                display: block !important;
+                width: 100% !important;
+            }
+            body.printing-risk-modal #risk-students-modal > div {
+                max-width: 100% !important;
+                width: 100% !important;
+                max-height: none !important;
+                overflow: visible !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+
+            /* การควบคุมตารางและการขึ้นหน้าใหม่ตามมาตรฐานราชการ */
+            table {
+                table-layout: fixed !important;
+                border-collapse: collapse !important;
+                width: 100% !important;
+                background: #ffffff !important;
+            }
+            thead {
+                display: table-header-group !important;
+            }
+            tfoot {
+                display: table-footer-group !important;
+            }
+            tr {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+            th {
+                border: 1px solid #000000 !important;
+                padding: 4px 6px !important;
+                color: #000000 !important;
+                background-color: #f1f5f9 !important;
+                font-size: 15pt !important;
+                font-weight: 700 !important;
+                line-height: 1.25 !important;
+            }
+            td {
+                border: 1px solid #000000 !important;
+                padding: 4px 6px !important;
+                color: #000000 !important;
+                font-size: 14.5pt !important;
+                line-height: 1.25 !important;
+                word-wrap: break-word !important;
+                overflow-wrap: break-word !important;
+            }
+            .gov-doc-title {
+                font-size: 19pt !important;
+                font-weight: 700 !important;
+                color: #000000 !important;
+            }
+            .gov-doc-subtitle {
+                font-size: 16pt !important;
+                font-weight: 700 !important;
+                color: #000000 !important;
+            }
+            .gov-doc-body {
+                font-size: 15pt !important;
+                color: #000000 !important;
+            }
+            .gov-signature-block {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
         }
     </style>
 </head>
@@ -828,19 +965,30 @@
                     </div>
 
                     <div id="advisors-table-container" class="mt-4 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white">
-                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <div class="hidden print-only mb-3 text-center thai-gov-doc">
+                            <h3 class="gov-doc-title">ทำเนียบรายชื่อครูที่ปรึกษาประจำชั้น (60 ห้องเรียน)</h3>
+                            <p class="gov-doc-subtitle">กลุ่มบริหารงานบุคคล (งานปกครอง) • ปีการศึกษา <span class="sync-print-year">2569</span> ภาคเรียนที่ <span class="sync-print-term">1</span></p>
+                        </div>
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm" style="table-layout: fixed;">
                             <thead class="bg-slate-50 text-slate-700 text-xs uppercase border-b border-slate-200">
                                 <tr>
-                                    <th class="py-3 px-3 text-center w-12">ที่</th>
-                                    <th class="py-3 px-3 w-24">ห้องเรียน</th>
-                                    <th class="py-3 px-4">ครูที่ปรึกษาคนที่ 1</th>
-                                    <th class="py-3 px-4">ครูที่ปรึกษาคนที่ 2</th>
-                                    <th class="py-3 px-4">ครูที่ปรึกษาคนที่ 3 (สำรอง)</th>
-                                    <th class="py-3 px-3 text-right w-24">จัดการ</th>
+                                    <th class="py-3 px-2 text-center w-[7%]">ที่</th>
+                                    <th class="py-3 px-2 text-center w-[11%]">ห้องเรียน</th>
+                                    <th class="py-3 px-3 text-left w-[28%]">ครูที่ปรึกษาคนที่ 1</th>
+                                    <th class="py-3 px-3 text-left w-[28%]">ครูที่ปรึกษาคนที่ 2</th>
+                                    <th class="py-3 px-3 text-left w-[18%]">ครูที่ปรึกษาคนที่ 3</th>
+                                    <th class="py-3 px-2 text-right w-[8%] no-print">จัดการ</th>
                                 </tr>
                             </thead>
                             <tbody id="advisors-table-body" class="divide-y divide-slate-100"></tbody>
                         </table>
+                        <div class="hidden print-only mt-6 gov-signature-block thai-gov-doc flex justify-end">
+                            <div class="w-80 text-center gov-doc-body">
+                                <p>ลงชื่อ .......................................................</p>
+                                <p class="mt-1">( นางสาวสิริขวัญ  สายประเสริฐ )</p>
+                                <p class="font-bold">รองผู้อำนวยการกลุ่มบริหารงานบุคคล</p>
+                            </div>
+                        </div>
                     </div>
 
                     <div id="advisors-grid" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4"></div>
@@ -897,20 +1045,31 @@
                     <div id="student-room-advisor-banner" class="mt-4 p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 flex flex-wrap items-center justify-between gap-3"></div>
 
                     <div class="mt-4 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white">
-                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <div class="hidden print-only mb-3 text-center thai-gov-doc">
+                            <h3 class="gov-doc-title">บัญชีรายชื่อนักเรียนรายห้องเรียน</h3>
+                            <p class="gov-doc-subtitle">กลุ่มบริหารงานบุคคล (งานปกครอง) • ปีการศึกษา <span class="sync-print-year">2569</span> ภาคเรียนที่ <span class="sync-print-term">1</span></p>
+                        </div>
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm" style="table-layout: fixed;">
                             <thead class="bg-slate-50 text-slate-700 text-xs uppercase border-b border-slate-200">
                                 <tr>
-                                    <th class="py-3 px-3 text-center w-20">ห้อง</th>
-                                    <th class="py-3 px-3 text-center w-14">เลขที่</th>
-                                    <th class="py-3 px-3 w-28">รหัสนักเรียน</th>
-                                    <th class="py-3 px-4">คำนำหน้า ชื่อ – สกุล</th>
-                                    <th class="py-3 px-4">ประวัติขาด ≥ 5 วัน</th>
-                                    <th class="py-3 px-4">ครูที่ปรึกษาประจำชั้น</th>
-                                    <th class="py-3 px-3 text-right w-44">จัดการ</th>
+                                    <th class="py-3 px-2 text-center w-[10%]">ห้อง</th>
+                                    <th class="py-3 px-2 text-center w-[7%]">เลขที่</th>
+                                    <th class="py-3 px-2 text-center w-[13%]">รหัสประจำตัว</th>
+                                    <th class="py-3 px-3 text-left w-[30%]">คำนำหน้า ชื่อ – สกุล</th>
+                                    <th class="py-3 px-2 text-center w-[14%]">ประวัติขาด ≥ 5 วัน</th>
+                                    <th class="py-3 px-3 text-left w-[18%]">ครูที่ปรึกษาประจำชั้น</th>
+                                    <th class="py-3 px-2 text-right w-[8%] no-print">จัดการ</th>
                                 </tr>
                             </thead>
                             <tbody id="students-table-body" class="divide-y divide-slate-100"></tbody>
                         </table>
+                        <div class="hidden print-only mt-6 gov-signature-block thai-gov-doc flex justify-end">
+                            <div class="w-80 text-center gov-doc-body">
+                                <p>ลงชื่อ .......................................................</p>
+                                <p class="mt-1">( นางสาวสิริขวัญ  สายประเสริฐ )</p>
+                                <p class="font-bold">รองผู้อำนวยการกลุ่มบริหารงานบุคคล</p>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -937,28 +1096,28 @@
                                 <option value="ม.3">เฉพาะ ม.3</option>
                                 <option value="ม.4">เฉพาะ ม.4</option>
                                 <option value="ม.5">เฉพาะ ม.5</option>
-                                <option value="ม.6">เฉพาะ ม.6</option>
-                            </select>
-                            <button onclick="exportToExcel()" class="px-3.5 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm">
-                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel (.xlsx)
-                            </button>
-                            <button onclick="printOfficialReportA4()" class="px-3.5 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm">
-                                <i data-lucide="printer" class="w-4 h-4"></i> พิมพ์ A4
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="mt-5 mb-4 text-center">
-                        <h3 class="text-base sm:text-lg font-bold text-slate-900">
-                            แบบสรุปผลการประเมินการปฏิบัติหน้าที่ครูที่ปรึกษา ประจำปีการศึกษา <span id="print-year">2569</span> ภาคเรียนที่ <span id="print-term">1</span>
+                    <div class="mt-5 mb-4 text-center thai-gov-doc">
+                        <h3 class="gov-doc-title text-base sm:text-lg font-bold text-slate-900">
+                            แบบสรุปผลการประเมินการปฏิบัติหน้าที่ครูที่ปรึกษา
                         </h3>
+                        <p class="gov-doc-subtitle text-xs sm:text-sm font-semibold text-slate-700 mt-0.5">
+                            กลุ่มบริหารงานบุคคล (งานปกครอง) • ประจำปีการศึกษา <span id="print-year">2569</span> ภาคเรียนที่ <span id="print-term">1</span>
+                        </p>
                     </div>
 
                     <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-                        <table class="w-full text-left border-collapse text-xs sm:text-sm" id="official-report-table">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm" style="table-layout: fixed;" id="official-report-table">
                             <thead id="report-table-head" class="bg-slate-50 text-slate-800 border-b border-slate-200"></thead>
                             <tbody id="report-table-body" class="divide-y divide-slate-100"></tbody>
                         </table>
+                    </div>
+
+                    <div class="hidden print-only mt-6 gov-signature-block thai-gov-doc flex justify-end">
+                        <div class="w-80 text-center gov-doc-body">
+                            <p>ลงชื่อ .......................................................</p>
+                            <p class="mt-1">( นางสาวสิริขวัญ  สายประเสริฐ )</p>
+                            <p class="font-bold">รองผู้อำนวยการกลุ่มบริหารงานบุคคล</p>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -1974,39 +2133,52 @@
                 return;
             }
             body.innerHTML = `
-                <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                        <thead class="bg-slate-50 text-slate-700 text-xs uppercase border-b border-slate-200">
-                            <tr>
-                                <th class="py-2.5 px-3 text-center">เดือนที่</th>
-                                <th class="py-2.5 px-3">รหัสนักเรียน</th>
-                                <th class="py-2.5 px-3">ชื่อ - สกุล</th>
-                                <th class="py-2.5 px-3 text-center">ห้องเรียน</th>
-                                <th class="py-2.5 px-3 text-center">จำนวนขาด</th>
-                                <th class="py-2.5 px-3 text-center">สถานะการติดตาม</th>
-                                <th class="py-2.5 px-3">ครูที่ปรึกษา</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100">
-                            ${filtered.map(s => {
-                                const key = s.studentId || s.name;
-                                const repeatMonths = monthCountMap[key] ? monthCountMap[key].size : 1;
-                                return `<tr class="hover:bg-slate-50">
-                                    <td class="py-2.5 px-3 text-center font-semibold">เดือนที่ ${s.monthIndex || 1}</td>
-                                    <td class="py-2.5 px-3 font-mono">${s.studentId || "-"}</td>
-                                    <td class="py-2.5 px-3 font-semibold">${s.name}</td>
-                                    <td class="py-2.5 px-3 text-center font-bold text-indigo-700">${s.roomName}</td>
-                                    <td class="py-2.5 px-3 text-center font-bold text-rose-600">${s.absentCount} ครั้ง</td>
-                                    <td class="py-2.5 px-3 text-center">
-                                        ${repeatMonths >= 2
-                                            ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">ขาดซ้ำ (${repeatMonths} เดือน)</span>`
-                                            : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold">เฝ้าระวัง</span>`}
-                                    </td>
-                                    <td class="py-2.5 px-3 text-xs text-slate-600">${getAdvisorsNamesForRoom(s.roomName)}</td>
-                                </tr>`;
-                            }).join("")}
-                        </tbody>
-                    </table>
+                <div class="thai-gov-doc space-y-3">
+                    <div class="hidden print-only text-center mb-3">
+                        <h3 class="gov-doc-title">รายงานข้อมูลนักเรียนกลุ่มเสี่ยงขาดเรียนติดต่อกันเกิน 5 วัน</h3>
+                        <p class="gov-doc-subtitle">กลุ่มบริหารงานบุคคล (งานปกครอง) • ปีการศึกษา ${appState.year} ภาคเรียนที่ ${appState.term}</p>
+                    </div>
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm" style="table-layout: fixed;">
+                            <thead class="bg-slate-50 text-slate-700 text-xs uppercase border-b border-slate-200">
+                                <tr>
+                                    <th class="py-2.5 px-2 text-center w-[8%]">ที่</th>
+                                    <th class="py-2.5 px-2 text-center w-[13%]">รหัสประจำตัว</th>
+                                    <th class="py-2.5 px-3 text-left w-[29%]">ชื่อ - นามสกุล</th>
+                                    <th class="py-2.5 px-2 text-center w-[10%]">ห้องเรียน</th>
+                                    <th class="py-2.5 px-2 text-right w-[11%]">ขาด (ครั้ง)</th>
+                                    <th class="py-2.5 px-2 text-center w-[13%]">สถานะติดตาม</th>
+                                    <th class="py-2.5 px-3 text-left w-[16%]">ครูที่ปรึกษา</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${filtered.map((s, idx) => {
+                                    const key = s.studentId || s.name;
+                                    const repeatMonths = monthCountMap[key] ? monthCountMap[key].size : 1;
+                                    return `<tr class="hover:bg-slate-50">
+                                        <td class="py-2.5 px-2 text-center">${idx + 1}</td>
+                                        <td class="py-2.5 px-2 text-center font-mono">${s.studentId || "-"}</td>
+                                        <td class="py-2.5 px-3 text-left font-semibold whitespace-nowrap overflow-hidden text-ellipsis">${s.name}</td>
+                                        <td class="py-2.5 px-2 text-center font-bold text-indigo-700">${s.roomName}</td>
+                                        <td class="py-2.5 px-2 text-right font-bold text-rose-600">${s.absentCount}</td>
+                                        <td class="py-2.5 px-2 text-center">
+                                            ${repeatMonths >= 2
+                                                ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">ขาดซ้ำ (${repeatMonths} ด.)</span>`
+                                                : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold">เฝ้าระวัง</span>`}
+                                        </td>
+                                        <td class="py-2.5 px-3 text-left text-xs text-slate-600">${getAdvisorsNamesForRoom(s.roomName)}</td>
+                                    </tr>`;
+                                }).join("")}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="hidden print-only mt-6 gov-signature-block flex justify-end">
+                        <div class="w-80 text-center gov-doc-body">
+                            <p>ลงชื่อ .......................................................</p>
+                            <p class="mt-1">( นางสาวสิริขวัญ  สายประเสริฐ )</p>
+                            <p class="font-bold">รองผู้อำนวยการกลุ่มบริหารงานบุคคล</p>
+                        </div>
+                    </div>
                 </div>
             `;
         }
@@ -2027,7 +2199,13 @@
             XLSX.writeFile(wb, `ฐานข้อมูลเด็กกลุ่มเสี่ยง_${appState.year}_เทอม${appState.term}.xlsx`);
             showToast("ส่งออก Excel ฐานข้อมูลเด็กเสี่ยงเรียบร้อยแล้ว", "success");
         }
-        function printRiskStudentsA4() { window.print(); }
+        function printRiskStudentsA4() {
+            document.body.classList.add("printing-risk-modal");
+            const cleanup = () => document.body.classList.remove("printing-risk-modal");
+            window.addEventListener("afterprint", cleanup, { once: true });
+            window.print();
+            setTimeout(cleanup, 1500);
+        }
 
         function openAlertReportModal() { openModal("alert-report-modal"); renderAlertReportContent(); }
         function renderAlertReportContent() {
@@ -2035,30 +2213,30 @@
             const rooms = getCurrentClassrooms().filter(r => (gradeFilter === "ALL" || r.grade === gradeFilter) && getRoomScores(r).d1Miss > 0);
             const todayThai = formatThaiDate(new Date().toISOString().split("T")[0]);
             document.getElementById("alert-report-body").innerHTML = `
-                <div id="official-memo-paper" class="p-6 sm:p-8 bg-white border border-slate-300 rounded-xl text-slate-900 space-y-4">
-                    <div class="flex items-center justify-between border-b-2 border-slate-800 pb-3">
+                <div id="official-memo-paper" class="thai-gov-doc p-6 sm:p-8 bg-white border border-slate-300 rounded-xl text-black space-y-3">
+                    <div class="flex items-end justify-between border-b-2 border-black pb-2.5">
                         <div>
-                            <h2 class="text-lg sm:text-xl font-bold">รายงานสรุปการเช็คชื่อเข้าแถวประจำเดือน</h2>
-                            <p class="text-xs text-slate-600">กลุ่มบริหารงานบุคคล (งานปกครอง) • ปีการศึกษา ${appState.year} ภาคเรียนที่ ${appState.term}</p>
+                            <h2 class="gov-doc-title">รายงานสรุปการเช็คชื่อเข้าแถวประจำเดือน</h2>
+                            <p class="gov-doc-subtitle">กลุ่มบริหารงานบุคคล (งานปกครอง) • ปีการศึกษา ${appState.year} ภาคเรียนที่ ${appState.term}</p>
                         </div>
-                        <div class="text-right text-xs">
+                        <div class="text-right gov-doc-body">
                             <p class="font-bold">วันที่ออกรายงาน: ${todayThai}</p>
-                            <p class="text-slate-600">ระดับชั้น: ${gradeFilter === "ALL" ? "ม.1 – ม.6" : gradeFilter}</p>
+                            <p>ระดับชั้น: ${gradeFilter === "ALL" ? "ม.1 – ม.6" : gradeFilter}</p>
                         </div>
                     </div>
-                    <p class="text-xs sm:text-sm leading-relaxed">
+                    <p class="gov-doc-body">
                         จากการตรวจสอบข้อมูลการบันทึกสถิติการเข้าแถวตอนเช้าในระบบ PS School พบห้องเรียนที่ยังมีรายการค้างบันทึกเช็คชื่อเข้าแถว จำนวน <strong>${rooms.length} ห้องเรียน</strong> ดังรายละเอียดต่อไปนี้:
                     </p>
                     ${rooms.length === 0
-                        ? `<div class="p-6 text-center bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 font-bold text-sm">✓ ทุกห้องเรียนบันทึกข้อมูลการเช็คชื่อเข้าแถวครบถ้วนเรียบร้อยแล้ว</div>`
-                        : `<table class="w-full text-left border-collapse text-xs sm:text-sm table-fixed">
+                        ? `<div class="p-6 text-center bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 font-bold gov-doc-subtitle">✓ ทุกห้องเรียนบันทึกข้อมูลการเช็คชื่อเข้าแถวครบถ้วนเรียบร้อยแล้ว</div>`
+                        : `<table class="gov-table">
                             <thead>
-                                <tr class="bg-slate-100 border border-slate-400">
-                                    <th class="py-2 px-1.5 border border-slate-400 text-center w-[7%]">ที่</th>
-                                    <th class="py-2 px-1.5 border border-slate-400 text-center w-[11%]">ห้องเรียน</th>
-                                    <th class="py-2 px-2.5 border border-slate-400 w-[37%]">ครูที่ปรึกษาประจำชั้น</th>
-                                    <th class="py-2 px-1.5 border border-slate-400 text-center w-[11%]">ค้าง (ครั้ง)</th>
-                                    <th class="py-2 px-2.5 border border-slate-400 w-[34%]">วันที่ค้างบันทึก / หมายเหตุ</th>
+                                <tr class="bg-slate-100">
+                                    <th class="text-center w-[7%]">ที่</th>
+                                    <th class="text-center w-[11%]">ห้องเรียน</th>
+                                    <th class="text-left w-[34%]">ครูที่ปรึกษาประจำชั้น</th>
+                                    <th class="text-right w-[12%]">ค้าง (ครั้ง)</th>
+                                    <th class="text-left w-[36%]">วันที่ค้างบันทึก / หมายเหตุ</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -2072,27 +2250,27 @@
                                         }).join(", ")
                                         : "ค้างเช็คประจำสัปดาห์";
                                     return `<tr>
-                                        <td class="py-1.5 px-1.5 border border-slate-400 text-center align-top">${idx + 1}</td>
-                                        <td class="py-1.5 px-1.5 border border-slate-400 text-center font-bold align-top">${r.roomName}</td>
-                                        <td class="py-1.5 px-2.5 border border-slate-400 align-top break-words">${advs}</td>
-                                        <td class="py-1.5 px-1.5 border border-slate-400 text-center font-bold text-rose-700 align-top">${sc.d1Miss}</td>
-                                        <td class="py-1.5 px-2.5 border border-slate-400 align-top break-words">${datesText}</td>
+                                        <td class="text-center">${idx + 1}</td>
+                                        <td class="text-center font-bold">${r.roomName}</td>
+                                        <td class="text-left">${advs}</td>
+                                        <td class="text-right font-bold text-rose-700">${sc.d1Miss}</td>
+                                        <td class="text-left">${datesText}</td>
                                     </tr>`;
                                 }).join("")}
                             </tbody>
                         </table>`
                     }
-                    <div class="pt-5 text-xs text-slate-700 flex flex-col items-end">
-                        <div class="w-full sm:w-80 space-y-4">
-                            <div class="space-y-3.5">
-                                <p class="text-slate-600 font-medium">ความเห็น / ข้อสั่งการเพิ่มเติม :</p>
-                                <div class="border-b border-dotted border-slate-500 h-3.5"></div>
-                                <div class="border-b border-dotted border-slate-500 h-3.5"></div>
+                    <div class="pt-4 gov-signature-block flex flex-col items-end">
+                        <div class="w-full sm:w-80 space-y-3 gov-doc-body">
+                            <div class="space-y-2.5">
+                                <p class="font-bold">ความเห็น / ข้อสั่งการเพิ่มเติม :</p>
+                                <div class="border-b border-dotted border-black h-4"></div>
+                                <div class="border-b border-dotted border-black h-4"></div>
                             </div>
                             <div class="text-center pt-3">
                                 <p>ลงชื่อ .......................................................</p>
-                                <p class="mt-1.5">( นางสาวสิริขวัญ  สายประเสริฐ )</p>
-                                <p class="mt-1 font-semibold text-slate-900">รองผู้อำนวยการกลุ่มบริหารงานบุคคล</p>
+                                <p class="mt-1">( นางสาวสิริขวัญ  สายประเสริฐ )</p>
+                                <p class="font-bold">รองผู้อำนวยการกลุ่มบริหารงานบุคคล</p>
                             </div>
                         </div>
                     </div>
@@ -2133,6 +2311,8 @@
             return getCurrentClassrooms().filter(r => (g === "ALL" || r.grade === g) && (!q || r.roomName.toLowerCase().includes(q) || r.advisors.some(a => a.name.toLowerCase().includes(q))));
         }
         function renderAdvisorsView() {
+            document.querySelectorAll(".sync-print-year").forEach(el => el.textContent = appState.year);
+            document.querySelectorAll(".sync-print-term").forEach(el => el.textContent = appState.term);
             const mode = appState.advisorViewMode || "table";
             const rooms = getFilteredAdvisorRooms();
             const tc = document.getElementById("advisors-table-container");
@@ -2141,12 +2321,12 @@
                 tc?.classList.remove("hidden"); gc?.classList.add("hidden");
                 document.getElementById("advisors-table-body").innerHTML = rooms.map((room, idx) => `
                     <tr class="hover:bg-slate-50">
-                        <td class="py-2.5 px-3 text-center text-slate-500">${idx + 1}</td>
-                        <td class="py-2.5 px-3 font-bold text-indigo-700">${room.roomName}</td>
-                        <td class="py-2.5 px-4">${room.advisors[0]?.name || "-"}</td>
-                        <td class="py-2.5 px-4">${room.advisors[1]?.name || "-"}</td>
-                        <td class="py-2.5 px-4">${room.advisors[2]?.name || "-"}</td>
-                        <td class="py-2.5 px-3 text-right"><button onclick="openEditRoomModal('${room.id}')" class="px-2.5 py-1 rounded-xl bg-purple-50 text-purple-700 text-xs font-semibold">แก้ไข</button></td>
+                        <td class="py-2.5 px-2 text-center text-slate-500">${idx + 1}</td>
+                        <td class="py-2.5 px-2 text-center font-bold text-indigo-700">${room.roomName}</td>
+                        <td class="py-2.5 px-3 text-left whitespace-nowrap overflow-hidden text-ellipsis">${room.advisors[0]?.name || "-"}</td>
+                        <td class="py-2.5 px-3 text-left whitespace-nowrap overflow-hidden text-ellipsis">${room.advisors[1]?.name || "-"}</td>
+                        <td class="py-2.5 px-3 text-left whitespace-nowrap overflow-hidden text-ellipsis">${room.advisors[2]?.name || "-"}</td>
+                        <td class="py-2.5 px-2 text-right no-print"><button onclick="openEditRoomModal('${room.id}')" class="px-2.5 py-1 rounded-xl bg-purple-50 text-purple-700 text-xs font-semibold">แก้ไข</button></td>
                     </tr>
                 `).join("");
             } else {
@@ -2255,6 +2435,8 @@
         }
         function onStudentGradeFilterChange() { populateStudentRoomDropdowns(); renderStudentsTab(); }
         function renderStudentsTab() {
+            document.querySelectorAll(".sync-print-year").forEach(el => el.textContent = appState.year);
+            document.querySelectorAll(".sync-print-term").forEach(el => el.textContent = appState.term);
             const termObj = getCurrentTermObj();
             const q = (document.getElementById("student-search-input")?.value || "").toLowerCase();
             const g = document.getElementById("student-grade-filter")?.value || "ALL";
@@ -2267,13 +2449,13 @@
                 const riskBadge = riskCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">พบประวัติ ${riskCount} เดือน</span>` : `<span class="text-xs text-slate-400">ปกติ</span>`;
                 return `
                     <tr class="hover:bg-slate-50">
-                        <td class="py-2.5 px-3 text-center font-bold text-indigo-700">${st.roomName}</td>
-                        <td class="py-2.5 px-3 text-center">${st.no}</td>
-                        <td class="py-2.5 px-3 font-mono">${st.studentId}</td>
-                        <td class="py-2.5 px-4 font-semibold">${st.prefix}${st.firstName} ${st.lastName}</td>
-                        <td class="py-2.5 px-4 text-xs">${riskBadge}</td>
-                        <td class="py-2.5 px-4 text-xs">${getAdvisorsNamesForRoom(st.roomName)}</td>
-                        <td class="py-2.5 px-3 text-right"><button onclick="deleteStudent('${st.uid}')" class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold">ลบ</button></td>
+                        <td class="py-2.5 px-2 text-center font-bold text-indigo-700">${st.roomName}</td>
+                        <td class="py-2.5 px-2 text-center">${st.no}</td>
+                        <td class="py-2.5 px-2 text-center font-mono">${st.studentId}</td>
+                        <td class="py-2.5 px-3 text-left font-semibold whitespace-nowrap overflow-hidden text-ellipsis">${st.prefix}${st.firstName} ${st.lastName}</td>
+                        <td class="py-2.5 px-2 text-center text-xs">${riskBadge}</td>
+                        <td class="py-2.5 px-3 text-left text-xs">${getAdvisorsNamesForRoom(st.roomName)}</td>
+                        <td class="py-2.5 px-2 text-right no-print"><button onclick="deleteStudent('${st.uid}')" class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold">ลบ</button></td>
                     </tr>
                 `;
             }).join("");
@@ -2343,15 +2525,15 @@
 
             if (viewType === "individual") {
                 document.getElementById("report-table-head").innerHTML = `<tr>
-                    <th class="py-2.5 px-3 text-center w-12">ที่</th>
-                    <th class="py-2.5 px-3">ชื่อ - สกุล ครูที่ปรึกษา</th>
-                    <th class="py-2.5 px-3">ตำแหน่ง</th>
-                    <th class="py-2.5 px-3 text-center">ห้องเรียน</th>
-                    <th class="py-2.5 px-3 text-center">ด.1 (5)</th>
-                    <th class="py-2.5 px-3 text-center">ด.2 (5)</th>
-                    <th class="py-2.5 px-3 text-center">ด.3 (5)</th>
-                    <th class="py-2.5 px-3 text-center">รวม (15)</th>
-                    <th class="py-2.5 px-3 text-center">ระดับคุณภาพ</th>
+                    <th class="py-2.5 px-2 text-center w-[7%]">ที่</th>
+                    <th class="py-2.5 px-3 text-left w-[29%]">ชื่อ - นามสกุล ครูที่ปรึกษา</th>
+                    <th class="py-2.5 px-2 text-left w-[15%]">ตำแหน่ง</th>
+                    <th class="py-2.5 px-2 text-center w-[10%]">ห้องเรียน</th>
+                    <th class="py-2.5 px-1.5 text-right w-[6%]">ด.1</th>
+                    <th class="py-2.5 px-1.5 text-right w-[6%]">ด.2</th>
+                    <th class="py-2.5 px-1.5 text-right w-[6%]">ด.3</th>
+                    <th class="py-2.5 px-2 text-right w-[8%]">รวม (15)</th>
+                    <th class="py-2.5 px-2 text-center w-[13%]">ระดับคุณภาพ</th>
                 </tr>`;
                 let seq = 0;
                 const rowsHtml = [];
@@ -2361,25 +2543,43 @@
                     r.advisors.filter(a => a && a.name && a.name.trim() !== "").forEach(adv => {
                         seq++;
                         rowsHtml.push(`<tr>
-                            <td class="py-2 px-3 text-center text-slate-500">${seq}</td>
-                            <td class="py-2 px-3 font-semibold">${adv.name}${adv.isShadow ? ' <span class="text-[10px] text-amber-700">(สำรอง)</span>' : ''}</td>
-                            <td class="py-2 px-3 text-xs text-slate-600">${adv.position || "-"}</td>
-                            <td class="py-2 px-3 text-center font-bold text-indigo-700">${r.roomName}</td>
-                            <td class="py-2 px-3 text-center">${sc.s1}</td>
-                            <td class="py-2 px-3 text-center">${sc.s2}</td>
-                            <td class="py-2 px-3 text-center">${sc.s3}</td>
-                            <td class="py-2 px-3 text-center font-bold text-indigo-700">${sc.total}</td>
-                            <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${q.badge}">${q.label}</span></td>
+                            <td class="py-2 px-2 text-center text-slate-500">${seq}</td>
+                            <td class="py-2 px-3 text-left font-semibold whitespace-nowrap overflow-hidden text-ellipsis">${adv.name}${adv.isShadow ? ' <span class="text-[10px] text-amber-700">(สำรอง)</span>' : ''}</td>
+                            <td class="py-2 px-2 text-left text-xs text-slate-600">${adv.position || "-"}</td>
+                            <td class="py-2 px-2 text-center font-bold text-indigo-700">${r.roomName}</td>
+                            <td class="py-2 px-1.5 text-right">${sc.s1}</td>
+                            <td class="py-2 px-1.5 text-right">${sc.s2}</td>
+                            <td class="py-2 px-1.5 text-right">${sc.s3}</td>
+                            <td class="py-2 px-2 text-right font-bold text-indigo-700">${sc.total}</td>
+                            <td class="py-2 px-2 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${q.badge}">${q.label}</span></td>
                         </tr>`);
                     });
                 });
                 document.getElementById("report-table-body").innerHTML = rowsHtml.join("") || `<tr><td colspan="9" class="py-6 text-center text-slate-400">ไม่พบรายชื่อครูที่ปรึกษา</td></tr>`;
             } else {
-                document.getElementById("report-table-head").innerHTML = `<tr><th class="py-2.5 px-3 text-center">ห้อง</th><th class="py-2.5 px-3">ครูที่ปรึกษา</th><th class="py-2.5 px-3 text-center">ด.1 (5)</th><th class="py-2.5 px-3 text-center">ด.2 (5)</th><th class="py-2.5 px-3 text-center">ด.3 (5)</th><th class="py-2.5 px-3 text-center">รวม (15)</th><th class="py-2.5 px-3 text-center">ระดับคุณภาพ</th></tr>`;
-                document.getElementById("report-table-body").innerHTML = rooms.map(r => {
+                document.getElementById("report-table-head").innerHTML = `<tr>
+                    <th class="py-2.5 px-2 text-center w-[7%]">ที่</th>
+                    <th class="py-2.5 px-2 text-center w-[11%]">ห้องเรียน</th>
+                    <th class="py-2.5 px-3 text-left w-[35%]">ครูที่ปรึกษาประจำชั้น</th>
+                    <th class="py-2.5 px-2 text-right w-[8%]">ด.1 (5)</th>
+                    <th class="py-2.5 px-2 text-right w-[8%]">ด.2 (5)</th>
+                    <th class="py-2.5 px-2 text-right w-[8%]">ด.3 (5)</th>
+                    <th class="py-2.5 px-2 text-right w-[10%]">รวม (15)</th>
+                    <th class="py-2.5 px-2 text-center w-[13%]">ระดับคุณภาพ</th>
+                </tr>`;
+                document.getElementById("report-table-body").innerHTML = rooms.map((r, idx) => {
                     const sc = getRoomScores(r);
                     const q = getQualityLevel(sc.total);
-                    return `<tr><td class="py-2 px-3 text-center font-bold">${r.roomName}</td><td class="py-2 px-3 text-xs">${r.advisors.filter(a => a.name).map(a => a.name).join(", ") || "-"}</td><td class="py-2 px-3 text-center">${sc.s1}</td><td class="py-2 px-3 text-center">${sc.s2}</td><td class="py-2 px-3 text-center">${sc.s3}</td><td class="py-2 px-3 text-center font-bold text-indigo-700">${sc.total}</td><td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${q.badge}">${q.label}</span></td></tr>`;
+                    return `<tr>
+                        <td class="py-2 px-2 text-center text-slate-500">${idx + 1}</td>
+                        <td class="py-2 px-2 text-center font-bold">${r.roomName}</td>
+                        <td class="py-2 px-3 text-left text-xs">${r.advisors.filter(a => a.name).map(a => a.name).join(", ") || "-"}</td>
+                        <td class="py-2 px-2 text-right">${sc.s1}</td>
+                        <td class="py-2 px-2 text-right">${sc.s2}</td>
+                        <td class="py-2 px-2 text-right">${sc.s3}</td>
+                        <td class="py-2 px-2 text-right font-bold text-indigo-700">${sc.total}</td>
+                        <td class="py-2 px-2 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${q.badge}">${q.label}</span></td>
+                    </tr>`;
                 }).join("");
             }
         }
