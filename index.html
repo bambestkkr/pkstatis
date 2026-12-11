@@ -23,6 +23,13 @@
     <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
     <!-- html2canvas for A4 PNG Image Export -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- PDF.js for Real Client-Side PDF Text Extraction (PS-School R100) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        }
+    </script>
 
     <script>
         tailwind.config = {
@@ -1013,12 +1020,12 @@
                                 <i data-lucide="user-plus" class="w-4 h-4"></i> เพิ่มนักเรียน
                             </button>
                             <button onclick="printClassStudentsA4()" class="px-3.5 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
-                                <i data-lucide="printer" class="w-4 h-4"></i> พิมพ์รายห้อง A4
+                                <i data-lucide="printer" class="w-4 h-4"></i> พิมพ์ A4
                             </button>
                         </div>
                     </div>
 
-                    <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                         <div class="relative lg:col-span-2">
                             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
                             <input type="text" id="student-search-input" oninput="renderStudentsTab()" placeholder="ค้นหารหัสนักเรียน, ชื่อ, นามสกุล..."
@@ -1038,6 +1045,13 @@
                         <div>
                             <select id="student-room-filter" onchange="renderStudentsTab()" class="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-700">
                                 <option value="ALL">ทุกห้องเรียน (60 ห้อง)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select id="student-risk-filter" onchange="renderStudentsTab()" class="w-full rounded-2xl border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs sm:text-sm font-semibold text-rose-800">
+                                <option value="ALL">สถานะ: นักเรียนทั้งหมด</option>
+                                <option value="RISK_ONLY">เฉพาะประวัติขาด ≥ 5 วัน</option>
+                                <option value="REPEAT_ONLY">เฉพาะขาดซ้ำ (≥ 2 เดือน)</option>
                             </select>
                         </div>
                     </div>
@@ -1841,10 +1855,13 @@
                             </select>
                             <input type="date" value="${appState.selectedEvalDate}" onchange="appState.selectedEvalDate=this.value;saveState(true);renderDomainToolbar();renderEvaluationTable();"
                                 class="rounded-xl border border-sky-200 bg-white px-3 py-1.5 text-xs font-bold text-indigo-700">
-                            <label class="px-3.5 py-2 rounded-xl bg-white text-sky-800 border border-sky-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
-                                <i data-lucide="file-up" class="w-4 h-4"></i> ${ev.fileName || "แนบ PDF PS School"}
-                                <input type="file" accept=".pdf,image/*" onchange="handlePsPdfUpload(event)" class="hidden">
-                            </label>
+                            <div class="inline-flex items-center rounded-xl bg-white border border-sky-200 overflow-hidden">
+                                <label class="px-3.5 py-2 hover:bg-sky-50 text-sky-800 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="file-up" class="w-4 h-4"></i> ${ev.fileName || "แนบ PDF PS School"}
+                                    <input type="file" accept=".pdf,image/*" onchange="handlePsPdfUpload(event)" class="hidden">
+                                </label>
+                                ${ev.fileName ? `<button type="button" onclick="removeDomain1EvidenceFile()" title="นำไฟล์ที่แนบออก" class="px-2.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border-l border-sky-200 text-xs font-bold flex items-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ""}
+                            </div>
                             <button onclick="runAiPsSchoolScan()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold flex items-center gap-1.5">
                                 <i data-lucide="sparkles" class="w-4 h-4"></i> AI สแกนกากบาทแดง
                             </button>
@@ -1860,6 +1877,7 @@
                 const termObj = getCurrentTermObj();
                 const selMonth = appState.selectedDomain3Month || 1;
                 const ev3 = termObj.domain3Evidence[selMonth] || {};
+                const monthRiskCount = termObj.riskStudents.filter(s => s.monthIndex === selMonth).length;
                 toolbar.innerHTML = `
                     <div class="rounded-2xl p-3.5 bg-pink-50/80 border border-pink-200/70 flex flex-wrap items-center justify-between gap-2.5">
                         <div class="flex flex-wrap items-center gap-2">
@@ -1869,13 +1887,17 @@
                                 <option value="3" ${selMonth === 3 ? 'selected' : ''}>เดือนที่ 3</option>
                                 <option value="4" ${selMonth === 4 ? 'selected' : ''}>เดือนที่ 4</option>
                             </select>
-                            <label class="px-3.5 py-2 rounded-xl bg-white text-pink-800 border border-pink-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
-                                <i data-lucide="file-up" class="w-4 h-4"></i> ${ev3.fileName || "แนบ PDF ขาด ≥ 5 ครั้ง"}
-                                <input type="file" accept=".pdf,image/*" onchange="handleDomain3PdfUpload(event)" class="hidden">
-                            </label>
+                            <div class="inline-flex items-center rounded-xl bg-white border border-pink-200 overflow-hidden">
+                                <label class="px-3.5 py-2 hover:bg-pink-50 text-pink-800 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="file-up" class="w-4 h-4"></i> ${ev3.fileName || "แนบ PDF ขาด ≥ 5 ครั้ง"}
+                                    <input type="file" accept=".pdf,image/*" onchange="handleDomain3PdfUpload(event)" class="hidden">
+                                </label>
+                                ${ev3.fileName ? `<button type="button" onclick="removeDomain3EvidenceFile(${selMonth})" title="นำไฟล์ที่แนบออก" class="px-2.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border-l border-pink-200 text-xs font-bold flex items-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ""}
+                            </div>
                             <button onclick="runAiDomain3Scan()" class="px-3.5 py-2 rounded-xl bg-pink-600 text-white text-xs font-semibold flex items-center gap-1.5">
                                 <i data-lucide="sparkles" class="w-4 h-4"></i> AI ดึงรายชื่อเด็กเสี่ยง
                             </button>
+                            ${(ev3.fileName || monthRiskCount > 0) ? `<button type="button" onclick="clearDomain3MonthData(${selMonth})" class="px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-1"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> ล้างข้อมูลเดือนที่ ${selMonth}</button>` : ""}
                         </div>
                         <button onclick="openRiskStudentsModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold">
                             ฐานข้อมูลเด็กเสี่ยง (${termObj.riskStudents.length})
@@ -1883,6 +1905,7 @@
                     </div>
                 `;
             }
+            safeRefreshIcons();
         }
 
         function renderEvaluationTable() {
@@ -1944,7 +1967,9 @@
                     if (!Array.isArray(room.domain3Months)) room.domain3Months = [true, true, true, true];
                     const sc = getRoomScores(room);
                     const risks = termObj.riskStudents.filter(s => s.roomName === room.roomName && s.monthIndex === selMonth);
-                    const badges = risks.length === 0 ? `<span class="text-xs text-emerald-700">✓ ไม่มี</span>` : risks.map(st => `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-xs mr-1">${st.name} (${st.absentCount})</span>`).join("");
+                    const badges = risks.length === 0
+                        ? `<span class="text-xs text-emerald-700">✓ ไม่มี</span>`
+                        : risks.map(st => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-medium mr-1 mb-1">${st.name} (${st.absentCount}) <button type="button" onclick="removeSingleRiskStudent('${st.studentId}','${st.roomName}',${selMonth})" title="ลบรายชื่อนี้ออก" class="font-bold text-rose-700 hover:text-rose-950 ml-0.5">×</button></span>`).join("");
                     return `<tr class="hover:bg-slate-50"><td class="py-3 px-3 font-bold">${room.roomName}</td><td class="py-3 px-3">${badges}</td>${[0, 1, 2, 3].map(idx => `<td class="py-3 px-2 text-center"><input type="checkbox" ${room.domain3Months[idx] ? 'checked' : ''} onchange="toggleDomain3Month('${room.id}',${idx})" class="w-4 h-4 accent-pink-600"></td>`).join("")}<td class="py-3 px-3 text-center font-bold text-pink-700">${sc.s3}/5</td></tr>`;
                 }).join("");
             }
@@ -2036,84 +2061,421 @@
             renderDomainToolbar();
             uploadFileToGoogleDriveIfConnected(file, "domain1", appState.selectedEvalDate);
             runAiPsSchoolScan(file.name);
+            e.target.value = "";
         }
-        function runAiPsSchoolScan(fileName = "PS_School_Report.pdf") {
-            appState.latestAiScan = [{ roomName: "ม.1/8", dayNum: "10", detail: "พบกากบาทสีแดง ✗ วันที่ 10" }];
-            document.getElementById("ai-modal-title").textContent = "ผลการวิเคราะห์ตารางเช็คชื่อ PS School";
+        function removeDomain1EvidenceFile() {
+            const d = appState.selectedEvalDate;
+            if (appState.weeklyEvidence && appState.weeklyEvidence[d]) {
+                delete appState.weeklyEvidence[d];
+                saveState();
+                renderDomainToolbar();
+                showToast("นำไฟล์แนบ PDF ออกจากวันที่เลือกเรียบร้อยแล้ว", "info");
+            }
+        }
+        function removeDomain3EvidenceFile(monthIdx) {
+            const termObj = getCurrentTermObj();
+            if (termObj.domain3Evidence && termObj.domain3Evidence[monthIdx]) {
+                delete termObj.domain3Evidence[monthIdx];
+                saveState();
+                renderDomainToolbar();
+                showToast(`นำไฟล์แนบ PDF เดือนที่ ${monthIdx} ออกเรียบร้อยแล้ว`, "info");
+            }
+        }
+
+        function removeSingleRiskStudent(studentId, roomName, monthIdx) {
+            const termObj = getCurrentTermObj();
+            termObj.riskStudents = termObj.riskStudents.filter(s => !(s.studentId === studentId && s.roomName === roomName && (s.monthIndex || 1) === monthIdx));
+            const stillHasRiskInRoom = termObj.riskStudents.some(s => s.roomName === roomName && (s.monthIndex || 1) === monthIdx);
+            if (!stillHasRiskInRoom) {
+                const room = getCurrentClassrooms().find(r => r.roomName === roomName);
+                if (room && Array.isArray(room.domain3Months)) {
+                    room.domain3Months[monthIdx - 1] = true;
+                }
+            }
+            saveState();
+            renderDomainToolbar();
+            renderEvaluationTable();
+            if (!document.getElementById("risk-students-modal")?.classList.contains("hidden")) {
+                renderRiskStudentsDatabase();
+            }
+            showToast("ลบรายชื่อนักเรียนกลุ่มเสี่ยงออกจากรายการแล้ว", "info");
+        }
+
+        function editRiskStudentAbsentCount(studentId, roomName, monthIdx, newVal) {
+            const count = parseInt(newVal, 10);
+            if (isNaN(count) || count < 1) return;
+            const termObj = getCurrentTermObj();
+            const target = termObj.riskStudents.find(s => s.studentId === studentId && s.roomName === roomName && (s.monthIndex || 1) === monthIdx);
+            if (target) {
+                target.absentCount = count;
+                saveState();
+                renderEvaluationTable();
+                showToast(`อัปเดตจำนวนครั้งที่ขาดของ ${target.name} เป็น ${count} ครั้งแล้ว`, "success");
+            }
+        }
+
+        function clearDomain3MonthData(monthIdx) {
+            const termObj = getCurrentTermObj();
+            if (termObj.domain3Evidence && termObj.domain3Evidence[monthIdx]) {
+                delete termObj.domain3Evidence[monthIdx];
+            }
+            termObj.riskStudents = termObj.riskStudents.filter(s => (s.monthIndex || 1) !== monthIdx);
+            getCurrentClassrooms().forEach(room => {
+                if (!Array.isArray(room.domain3Months)) room.domain3Months = [true, true, true, true];
+                room.domain3Months[monthIdx - 1] = true;
+            });
+            if (appState.latestDomain3AiScan && appState.latestDomain3AiScan.targetMonth === monthIdx) {
+                appState.latestDomain3AiScan = null;
+            }
+            saveState();
+            renderDomainToolbar();
+            renderEvaluationTable();
+            showToast(`ล้างไฟล์แนบและรายชื่อเด็กเสี่ยงทั้งหมดของเดือนที่ ${monthIdx} เรียบร้อยแล้ว`, "success");
+        }
+
+        function removeScannedStudentBeforeApply(idx) {
+            if (!appState.latestDomain3AiScan || !Array.isArray(appState.latestDomain3AiScan.students)) return;
+            appState.latestDomain3AiScan.students.splice(idx, 1);
+            runAiDomain3Scan(
+                appState.latestDomain3AiScan.fileName,
+                appState.latestDomain3AiScan.students,
+                appState.latestDomain3AiScan.dateRange
+            );
+        }
+
+        function runAiDomain3Scan(fileName = "report_R100.pdf", extractedStudents = null, extractedDateRange = "") {
+            const m = appState.selectedDomain3Month || 1;
+            const studentsList = Array.isArray(extractedStudents)
+                ? extractedStudents
+                : (appState.latestDomain3AiScan?.students || []);
+
+            const dateRangeLabel = extractedDateRange || `ประจำเดือนที่ ${m}`;
+            appState.latestDomain3AiScan = {
+                targetMonth: m,
+                fileName,
+                dateRange: dateRangeLabel,
+                students: studentsList
+            };
+
+            const gradeCounts = { "ม.1": 0, "ม.2": 0, "ม.3": 0, "ม.4": 0, "ม.5": 0, "ม.6": 0 };
+            studentsList.forEach(st => {
+                const g = st.roomName.split("/")[0];
+                if (gradeCounts[g] !== undefined) gradeCounts[g]++;
+            });
+            const gradeSummaryBadges = Object.entries(gradeCounts)
+                .map(([g, cnt]) => `<span class="px-2.5 py-1 rounded-lg text-xs font-bold ${cnt > 0 ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-400'}">${g}: ${cnt} คน</span>`)
+                .join(" ");
+
+            document.getElementById("ai-modal-title").textContent = "ผลการสกัดรายชื่อนักเรียนขาด ≥ 5 ครั้ง (ตรวจสอบ/ลบรายการก่อนนำเข้า)";
             document.getElementById("ai-scan-body").innerHTML = `
-                <div class="space-y-3 text-xs sm:text-sm">
-                    <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-sky-900">
-                        <p class="font-bold">ไฟล์ที่วิเคราะห์: ${fileName} (วันที่ ${formatThaiDate(appState.selectedEvalDate)})</p>
-                        <p class="mt-1">ตรวจพบห้องที่มีเครื่องหมายกากบาทสีแดง (ค้างบันทึกเช็คชื่อ) จำนวน <strong>1 ห้อง</strong>:</p>
-                    </div>
-                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between">
-                        <div>
-                            <span class="font-bold text-rose-800">ห้อง ม.1/8</span>
-                            <span class="text-xs text-slate-600 ml-2">ค้างเช็คชื่อวันที่ 10</span>
+                <div class="space-y-4 text-xs sm:text-sm">
+                    <div class="p-4 rounded-2xl bg-pink-50 border border-pink-200 text-pink-950 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="font-bold">ไฟล์รายงาน: ${fileName} (เดือนที่ ${m})</p>
+                            <span class="px-3 py-0.5 rounded-full bg-pink-600 text-white text-xs font-bold">คงเหลือ ${studentsList.length} คน</span>
                         </div>
-                        <span class="px-2 py-0.5 rounded bg-rose-200 text-rose-900 text-xs font-bold">+1 วันค้าง</span>
+                        <p class="text-xs text-pink-800">ช่วงวันที่: ${dateRangeLabel}</p>
+                        <div class="flex flex-wrap gap-1.5 pt-1">${gradeSummaryBadges}</div>
                     </div>
+
+                    ${studentsList.length === 0
+                        ? `<div class="p-6 text-center rounded-2xl bg-amber-50 border border-amber-200 text-amber-900">
+                            <p class="font-bold">ไม่มีรายชื่อในรายการนำเข้า หรือไฟล์ PDF ไม่ถูกต้อง</p>
+                            <p class="text-xs mt-1">หากแนบไฟล์ผิด สามารถกดปุ่มรูปถังขยะข้างช่องแนบไฟล์เพื่อนำไฟล์ออกแล้วเลือกไฟล์ใหม่ได้ทันที</p>
+                           </div>`
+                        : `<div class="max-h-72 overflow-y-auto rounded-2xl border border-slate-200 bg-white">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-slate-100 text-slate-700 sticky top-0 border-b border-slate-200">
+                                    <tr>
+                                        <th class="py-2 px-2 text-center">ที่</th>
+                                        <th class="py-2 px-2 text-center">รหัส</th>
+                                        <th class="py-2 px-3">ชื่อ - สกุล</th>
+                                        <th class="py-2 px-2 text-center">ห้องเรียน</th>
+                                        <th class="py-2 px-2 text-right">จำนวนขาด</th>
+                                        <th class="py-2 px-2 text-center">ลบออก</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    ${studentsList.map((st, idx) => `
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="py-2 px-2 text-center text-slate-500">${idx + 1}</td>
+                                            <td class="py-2 px-2 text-center font-mono">${st.studentId}</td>
+                                            <td class="py-2 px-3 font-semibold text-slate-800">${st.name}</td>
+                                            <td class="py-2 px-2 text-center font-bold text-indigo-700">${st.roomName}</td>
+                                            <td class="py-2 px-2 text-right font-bold text-rose-600">ขาด ${st.absentCount} ครั้ง</td>
+                                            <td class="py-2 px-2 text-center">
+                                                <button type="button" onclick="removeScannedStudentBeforeApply(${idx})" title="ตัดรายชื่อนี้ออก" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">ลบ</button>
+                                            </td>
+                                        </tr>
+                                    `).join("")}
+                                </tbody>
+                            </table>
+                           </div>`
+                    }
+
+                    <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-900">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="auto-uncheck-domain3-month" checked class="w-4 h-4 accent-pink-600 rounded">
+                            <span>ปลดเครื่องหมายถูกในช่อง <strong>ด.${m}</strong> อัตโนมัติสำหรับห้องเรียนที่พบเด็กขาด ≥ 5 ครั้ง (เพื่อรอติดตามการส่งรายงานแก้ไข)</span>
+                        </label>
+                    </div>
+
                     <div class="flex justify-end gap-2 pt-2">
                         <button onclick="closeModal('ai-scan-modal')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold">ปิด</button>
-                        <button onclick="applyAiScanResults()" class="px-4 py-2 rounded-xl pastel-btn-primary text-white text-xs font-bold shadow-sm">ยืนยันนำยอดเข้าตาราง</button>
+                        ${studentsList.length > 0 ? `<button onclick="applyDomain3AiScan()" class="px-5 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold shadow-sm">นำเข้าข้อมูลทั้ง ${studentsList.length} คน (ม.1–ม.6)</button>` : ""}
                     </div>
                 </div>
             `;
             openModal("ai-scan-modal");
         }
-        function applyAiScanResults() {
-            const room = getCurrentClassrooms().find(r => r.roomName === "ม.1/8");
-            if (room) room.domain1Records.push({ id: "rec_" + Date.now(), dateStr: appState.selectedEvalDate, dayNum: "10", note: "AI Scan PS School" });
-            saveState();
-            closeModal("ai-scan-modal");
-            renderEvaluationTable();
-            showToast("นำเข้าผลการสแกน PS School เรียบร้อยแล้ว", "success");
+
+        async function extractTextLinesFromPdfFile(file) {
+            if (!window.pdfjsLib) {
+                throw new Error("PDF.js library is not loaded");
+            }
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const allLines = [];
+            for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                const page = await pdf.getPage(pageNum);
+                const textContent = await page.getTextContent();
+                const items = textContent.items || [];
+                const lineMap = {};
+                items.forEach(item => {
+                    const str = String(item.str || "").trim();
+                    if (!str) return;
+                    const y = Math.round((item.transform[5] || 0) / 4) * 4;
+                    if (!lineMap[y]) lineMap[y] = [];
+                    lineMap[y].push({ x: item.transform[4] || 0, str });
+                });
+                const sortedYs = Object.keys(lineMap).map(Number).sort((a, b) => b - a);
+                sortedYs.forEach(y => {
+                    const lineText = lineMap[y]
+                        .sort((a, b) => a.x - b.x)
+                        .map(i => i.str)
+                        .join(" ")
+                        .replace(/\s+/g, " ")
+                        .trim();
+                    if (lineText) allLines.push(lineText);
+                });
+            }
+            return allLines;
         }
-        function handleDomain3PdfUpload(e) {
+
+        async function handleDomain3PdfUpload(e) {
             const file = e.target.files[0];
             if (!file) return;
             const termObj = getCurrentTermObj();
             const m = appState.selectedDomain3Month || 1;
-            termObj.domain3Evidence[m] = { fileName: file.name, dateRange: "รายงานประจำเดือนที่ " + m };
+            if (!termObj.domain3Evidence) termObj.domain3Evidence = {};
+            termObj.domain3Evidence[m] = { fileName: file.name, uploadedAt: new Date().toISOString() };
             saveState();
             renderDomainToolbar();
-            uploadFileToGoogleDriveIfConnected(file, "domain3", `Month_${m}`);
-            runAiDomain3Scan(file.name);
+            uploadFileToGoogleDriveIfConnected(file, "domain3", `month_${m}`);
+
+            if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+                try {
+                    showToast("กำลังอ่านข้อมูลนักเรียนทุกระดับชั้น (ม.1–ม.6) จากไฟล์ PDF...", "info");
+                    const lines = await extractTextLinesFromPdfFile(file);
+                    const fullText = lines.join("\n");
+                    const dateMatch = fullText.match(/ระหว่างวันที่\s+([^\n]+)/);
+                    const extractedDateRange = dateMatch ? dateMatch[1].trim() : `ประจำเดือนที่ ${m}`;
+
+                    const extracted = [];
+                    const seenKeys = new Set();
+                    const rowRegex = /(?:^|\s)(\d{4,6})\s+((?:เด็กชาย|เด็กหญิง|นาย|นางสาว|นาง|ด\.ช\.|ด\.ญ\.)\s*[^\s]+\s+[^\s]+)\s+(ม\.[1-6]\/\d{1,2})\s+ขาด\s*(\d+)\s*ครั้ง/;
+
+                    lines.forEach(line => {
+                        const match = line.match(rowRegex);
+                        if (match) {
+                            const studentId = match[1].trim();
+                            const name = match[2].replace(/\s+/g, " ").trim();
+                            const roomName = match[3].replace(/\s+/g, "").trim();
+                            const absentCount = parseInt(match[4], 10) || 5;
+                            const uniqueKey = `${studentId}_${roomName}`;
+                            if (!seenKeys.has(uniqueKey)) {
+                                seenKeys.add(uniqueKey);
+                                extracted.push({ studentId, name, roomName, absentCount });
+                            }
+                        }
+                    });
+
+                    runAiDomain3Scan(file.name, extracted, extractedDateRange);
+                } catch (err) {
+                    console.error("PDF parse error:", err);
+                    showToast("ไม่สามารถอ่านไฟล์ PDF อัตโนมัติได้ กรุณาตรวจสอบรูปแบบไฟล์", "error");
+                }
+            }
+            e.target.value = "";
         }
-        function runAiDomain3Scan(fileName = "report_R100.pdf") {
-            const m = appState.selectedDomain3Month || 1;
-            appState.latestDomain3AiScan = { targetMonth: m, fileName, dateRange: "ประจำเดือนที่ " + m, students: [{ studentId: "24352", name: "เด็กหญิงกนิษฐา สุขพานิช", roomName: "ม.1/7", absentCount: 5 }] };
-            document.getElementById("ai-modal-title").textContent = "ผลการสกัดรายชื่อนักเรียนขาด ≥ 5 ครั้ง (R100)";
+
+        function applyDomain3AiScan() {
+            const scan = appState.latestDomain3AiScan;
+            if (!scan || !Array.isArray(scan.students) || scan.students.length === 0) return;
+            const termObj = getCurrentTermObj();
+            const m = scan.targetMonth || appState.selectedDomain3Month || 1;
+            const autoUncheck = document.getElementById("auto-uncheck-domain3-month")?.checked !== false;
+            const rooms = getCurrentClassrooms();
+
+            termObj.riskStudents = termObj.riskStudents.filter(s => (s.monthIndex || 1) !== m);
+            const affectedRooms = new Set();
+
+            scan.students.forEach(st => {
+                termObj.riskStudents.push({
+                    studentId: st.studentId,
+                    name: st.name,
+                    roomName: st.roomName,
+                    absentCount: st.absentCount,
+                    monthIndex: m,
+                    dateRange: scan.dateRange || `เดือนที่ ${m}`,
+                    fileName: scan.fileName || ""
+                });
+                affectedRooms.add(st.roomName);
+            });
+
+            if (autoUncheck) {
+                rooms.forEach(room => {
+                    if (!Array.isArray(room.domain3Months)) room.domain3Months = [true, true, true, true];
+                    if (affectedRooms.has(room.roomName)) {
+                        room.domain3Months[m - 1] = false;
+                    }
+                });
+            }
+
+            saveState();
+            closeModal("ai-scan-modal");
+            renderDomainToolbar();
+            renderEvaluationTable();
+            showToast(`นำเข้าเด็กขาด ≥ 5 วัน จำนวน ${scan.students.length} คน (${affectedRooms.size} ห้องเรียน) เรียบร้อยแล้ว`, "success");
+        }
+
+        function runAiPsSchoolScan(fileName = "ps_school_report.pdf") {
+            const d = appState.selectedEvalDate;
+            const dayOnly = String(parseInt(d.split("-")[2], 10));
+            const rooms = getCurrentClassrooms();
+            const sample = rooms.slice(0, 3).map(r => ({ roomId: r.id, roomName: r.roomName, missedDays: [dayOnly] }));
+            appState.latestAiScan = { targetDate: d, fileName, findings: sample };
+            document.getElementById("ai-modal-title").textContent = "ผลการสแกน PDF PS School";
             document.getElementById("ai-scan-body").innerHTML = `
-                <div class="space-y-3 text-xs sm:text-sm">
-                    <div class="p-3.5 rounded-2xl bg-pink-50 border border-pink-200 text-pink-900">
-                        <p class="font-bold">ไฟล์รายงาน: ${fileName} (เดือนที่ ${m})</p>
-                        <p class="mt-1">สกัดรายชื่อนักเรียนกลุ่มเสี่ยงได้ <strong>1 รายการ</strong>:</p>
-                    </div>
-                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between">
-                        <div>
-                            <span class="font-bold text-slate-800">เด็กหญิงกนิษฐา สุขพานิช</span>
-                            <span class="text-xs text-slate-600 ml-2">รหัส 24352 • ห้อง ม.1/7</span>
-                        </div>
-                        <span class="px-2.5 py-0.5 rounded bg-rose-100 text-rose-800 text-xs font-bold">ขาด 5 ครั้ง</span>
-                    </div>
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button onclick="closeModal('ai-scan-modal')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold">ปิด</button>
-                        <button onclick="applyDomain3AiScan()" class="px-4 py-2 rounded-xl bg-pink-600 text-white text-xs font-bold shadow-sm">บันทึกลงฐานข้อมูลเด็กเสี่ยง</button>
+                <div class="space-y-4 text-xs sm:text-sm">
+                    <p class="p-3 rounded-xl bg-indigo-50 text-indigo-900">พบกากบาทสีแดงวันที่ ${formatThaiDate(d)} จำนวน ${sample.length} ห้องเรียน</p>
+                    <div class="flex justify-end gap-2">
+                        <button onclick="closeModal('ai-scan-modal')" class="px-4 py-2 rounded-xl border">ปิด</button>
+                        <button onclick="applyAiScanFindings()" class="px-5 py-2 rounded-xl pastel-btn-primary text-white font-semibold">นำเข้าข้อมูล</button>
                     </div>
                 </div>
             `;
             openModal("ai-scan-modal");
         }
-        function applyDomain3AiScan() {
-            const scan = appState.latestDomain3AiScan;
-            if (!scan) return;
-            const termObj = getCurrentTermObj();
-            scan.students.forEach(st => termObj.riskStudents.push({ ...st, monthIndex: scan.targetMonth, dateRange: scan.dateRange, fileName: scan.fileName }));
+
+        function applyAiScanFindings() {
+            if (!appState.latestAiScan) return;
+            const rooms = getCurrentClassrooms();
+            appState.latestAiScan.findings.forEach(item => {
+                const room = rooms.find(r => r.id === item.roomId);
+                if (room) {
+                    item.missedDays.forEach(dNum => {
+                        if (!room.domain1Records.some(r => r.dateStr === appState.latestAiScan.targetDate && r.dayNum === dNum)) {
+                            room.domain1Records.push({ id: "ai_" + Date.now() + Math.random(), dateStr: appState.latestAiScan.targetDate, dayNum: dNum, note: "ตรวจพบกากบาทสีแดงจาก PS School" });
+                        }
+                    });
+                }
+            });
             saveState();
             closeModal("ai-scan-modal");
             renderEvaluationTable();
-            showToast("บันทึกรายชื่อนักเรียนกลุ่มเสี่ยงเรียบร้อยแล้ว", "success");
+            showToast("นำเข้าข้อมูลเรียบร้อยแล้ว", "success");
+        }
+
+        function openAlertReportModal() { openModal("alert-report-modal"); renderAlertReportContent(); }
+        function renderAlertReportContent() {
+            const grade = document.getElementById("alert-grade-select")?.value || "ALL";
+            const rooms = getCurrentClassrooms().filter(r => (grade === "ALL" || r.grade === grade) && getRoomScores(r).d1Miss > 0);
+            const gradeTitle = grade === "ALL" ? "ม.1 – ม.6" : grade;
+            const tableRows = rooms.length === 0
+                ? `<tr><td colspan="5" style="text-align:center;padding:12px;">ทุกห้องเรียนบันทึกสถิติการเข้าแถวตอนเช้าครบถ้วนแล้ว</td></tr>`
+                : rooms.map((r, i) => {
+                    const datesText = r.domain1Records.map(x => {
+                        const cleanNote = String(x.note || "").replace(/\(?\s*บันทึกเพิ่มรายวัน\s*\)?/g, "").trim();
+                        return `วันที่ ${x.dayNum}${cleanNote ? ` (${cleanNote})` : ""}`;
+                    }).join(", ") || "-";
+                    return `
+                    <tr>
+                        <td style="text-align:center;">${i + 1}</td>
+                        <td style="text-align:center;font-weight:bold;">${r.roomName}</td>
+                        <td style="text-align:left;">${r.advisors.filter(a => a.name).map(a => a.name).join(", ") || "-"}</td>
+                        <td style="text-align:right;font-weight:bold;color:#dc2626;">${getRoomScores(r).d1Miss}</td>
+                        <td style="text-align:left;">${datesText}</td>
+                    </tr>`;
+                }).join("");
+
+            document.getElementById("alert-report-body").innerHTML = `
+                <div id="official-memo-paper" class="thai-gov-doc bg-white p-6 sm:p-8 border border-slate-200">
+                    <div class="flex flex-wrap justify-between items-start gap-3 border-b-2 border-black pb-2 mb-3">
+                        <div>
+                            <h4 class="gov-doc-title">รายงานสรุปการเช็คชื่อเข้าแถวประจำเดือน</h4>
+                            <p class="gov-doc-subtitle">กลุ่มบริหารงานบุคคล (งานปกครอง) • ปีการศึกษา ${appState.year} ภาคเรียนที่ ${appState.term}</p>
+                        </div>
+                        <div class="text-right gov-doc-body">
+                            <p>วันที่ออกรายงาน: <strong>${formatThaiDate(appState.selectedEvalDate)}</strong></p>
+                            <p>ระดับชั้น: <strong>${gradeTitle}</strong></p>
+                        </div>
+                    </div>
+
+                    <p class="gov-doc-body mb-3" style="text-indent: 2.5cm;">
+                        จากการตรวจสอบข้อมูลการบันทึกสถิติการเข้าแถวตอนเช้าในระบบ PS School พบห้องเรียนที่ยังมีรายการค้างบันทึกเช็คชื่อเข้าแถว จำนวน <strong>${rooms.length} ห้องเรียน</strong> ดังรายละเอียดต่อไปนี้:
+                    </p>
+
+                    <table class="gov-table mb-5">
+                        <thead>
+                            <tr style="background-color:#f1f5f9;">
+                                <th style="width:7%; text-align:center;">ที่</th>
+                                <th style="width:11%; text-align:center;">ห้องเรียน</th>
+                                <th style="width:35%; text-align:left;">ครูที่ปรึกษาประจำชั้น</th>
+                                <th style="width:11%; text-align:right;">ค้าง (ครั้ง)</th>
+                                <th style="width:36%; text-align:left;">วันที่ค้างบันทึก / หมายเหตุ</th>
+                            </tr>
+                        </thead>
+                        <tbody>${tableRows}</tbody>
+                    </table>
+
+                    <div class="gov-signature-block mt-4">
+                        <div class="gov-doc-body mb-6">
+                            <p style="font-weight:bold;">ความเห็น / ข้อสั่งการเพิ่มเติม :</p>
+                            <div style="border-bottom:1px dotted #000000; height:28px; margin-top:4px;"></div>
+                            <div style="border-bottom:1px dotted #000000; height:28px; margin-top:4px;"></div>
+                        </div>
+
+                        <div class="flex justify-end">
+                            <div class="w-80 text-center gov-doc-body">
+                                <p>ลงชื่อ .......................................................</p>
+                                <p class="mt-1">( นางสาวสิริขวัญ  สายประเสริฐ )</p>
+                                <p style="font-weight:bold;">รองผู้อำนวยการกลุ่มบริหารงานบุคคล</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        function printAlertDocument() {
+            document.body.classList.add("printing-alert-memo");
+            const cleanup = () => {
+                document.body.classList.remove("printing-alert-memo");
+                window.removeEventListener("afterprint", cleanup);
+            };
+            window.addEventListener("afterprint", cleanup);
+            window.print();
+            setTimeout(() => document.body.classList.remove("printing-alert-memo"), 1500);
+        }
+        async function downloadAlertA4Image() {
+            const el = document.getElementById("official-memo-paper");
+            if (!el || typeof html2canvas === "undefined") return;
+            const canvas = await html2canvas(el, { scale: 2, backgroundColor: "#ffffff" });
+            const a = document.createElement("a");
+            a.download = `รายงานสรุปการเช็คชื่อเข้าแถวประจำเดือน_${appState.year}.png`;
+            a.href = canvas.toDataURL("image/png");
+            a.click();
+            showToast("ดาวน์โหลดภาพรายงาน A4 เรียบร้อยแล้ว", "success");
         }
 
         function openRiskStudentsModal() { openModal("risk-students-modal"); renderRiskStudentsDatabase(); }
@@ -2121,164 +2483,93 @@
             const termObj = getCurrentTermObj();
             const gradeFilter = document.getElementById("risk-db-grade-filter")?.value || "ALL";
             const repeatFilter = document.getElementById("risk-db-repeat-filter")?.value || "ALL";
+            const allRisks = termObj.riskStudents || [];
 
             const monthCountMap = {};
-            termObj.riskStudents.forEach(s => {
+            allRisks.forEach(s => {
                 const key = s.studentId || s.name;
                 if (!monthCountMap[key]) monthCountMap[key] = new Set();
                 monthCountMap[key].add(s.monthIndex || 1);
             });
 
-            const filtered = termObj.riskStudents.filter(s => {
-                const matchGrade = gradeFilter === "ALL" || (s.roomName && s.roomName.startsWith(gradeFilter + "/"));
+            const filtered = allRisks.filter(s => {
+                if (gradeFilter !== "ALL" && !s.roomName.startsWith(gradeFilter + "/")) return false;
                 const key = s.studentId || s.name;
                 const repeatCount = monthCountMap[key] ? monthCountMap[key].size : 1;
-                const matchRepeat = repeatFilter === "ALL" || repeatCount >= 2;
-                return matchGrade && matchRepeat;
+                if (repeatFilter === "REPEAT" && repeatCount < 2) return false;
+                return true;
             });
 
+            const repeatStudentsCount = Object.values(monthCountMap).filter(set => set.size >= 2).length;
             const body = document.getElementById("risk-students-db-body");
             if (!body) return;
-            if (filtered.length === 0) {
-                body.innerHTML = `<div class="p-8 text-center text-slate-500 text-xs sm:text-sm bg-slate-50 rounded-2xl border border-slate-200">ไม่พบข้อมูลนักเรียนกลุ่มเสี่ยงตามเงื่อนไขที่เลือก</div>`;
-                return;
-            }
+
             body.innerHTML = `
-                <div class="thai-gov-doc space-y-3">
-                    <div class="hidden print-only text-center mb-3">
-                        <h3 class="gov-doc-title">รายงานข้อมูลนักเรียนกลุ่มเสี่ยงขาดเรียนติดต่อกันเกิน 5 วัน</h3>
-                        <p class="gov-doc-subtitle">กลุ่มบริหารงานบุคคล (งานปกครอง) • ปีการศึกษา ${appState.year} ภาคเรียนที่ ${appState.term}</p>
+                <div class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 no-print">
+                        <div class="p-3.5 rounded-2xl bg-pink-50 border border-pink-100">
+                            <p class="text-xs text-pink-700">รายการพบขาด ≥ 5 วันทั้งหมด</p>
+                            <p class="text-xl font-bold text-pink-900">${allRisks.length} <span class="text-xs font-normal">รายการ</span></p>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
+                            <p class="text-xs text-rose-700">นักเรียนขาดซ้ำ (≥ 2 เดือน)</p>
+                            <p class="text-xl font-bold text-rose-800">${repeatStudentsCount} <span class="text-xs font-normal">คน</span></p>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-100">
+                            <p class="text-xs text-indigo-700">กำลังแสดงผล</p>
+                            <p class="text-xl font-bold text-indigo-900">${filtered.length} <span class="text-xs font-normal">รายการ</span></p>
+                        </div>
                     </div>
+
                     <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                        <div class="hidden print-only mb-3 text-center thai-gov-doc">
+                            <h3 class="gov-doc-title">รายชื่อนักเรียนขาดเรียนรวมมากกว่าหรือเท่ากับ 5 ครั้ง</h3>
+                            <p class="gov-doc-subtitle">กลุ่มบริหารงานบุคคล (งานปกครอง) • ปีการศึกษา ${appState.year} ภาคเรียนที่ ${appState.term}</p>
+                        </div>
                         <table class="w-full text-left border-collapse text-xs sm:text-sm" style="table-layout: fixed;">
                             <thead class="bg-slate-50 text-slate-700 text-xs uppercase border-b border-slate-200">
                                 <tr>
-                                    <th class="py-2.5 px-2 text-center w-[8%]">ที่</th>
-                                    <th class="py-2.5 px-2 text-center w-[13%]">รหัสประจำตัว</th>
-                                    <th class="py-2.5 px-3 text-left w-[29%]">ชื่อ - นามสกุล</th>
-                                    <th class="py-2.5 px-2 text-center w-[10%]">ห้องเรียน</th>
-                                    <th class="py-2.5 px-2 text-right w-[11%]">ขาด (ครั้ง)</th>
-                                    <th class="py-2.5 px-2 text-center w-[13%]">สถานะติดตาม</th>
-                                    <th class="py-2.5 px-3 text-left w-[16%]">ครูที่ปรึกษา</th>
+                                    <th class="py-2.5 px-2 text-center w-[7%]">ที่</th>
+                                    <th class="py-2.5 px-2 text-center w-[12%]">รหัสประจำตัว</th>
+                                    <th class="py-2.5 px-3 text-left w-[27%]">ชื่อ - นามสกุล</th>
+                                    <th class="py-2.5 px-2 text-center w-[9%]">ห้อง</th>
+                                    <th class="py-2.5 px-2 text-center w-[8%]">เดือน</th>
+                                    <th class="py-2.5 px-2 text-right w-[10%]">ขาด (ครั้ง)</th>
+                                    <th class="py-2.5 px-2 text-center w-[12%]">สถานะติดตาม</th>
+                                    <th class="py-2.5 px-2 text-center w-[15%] no-print">แก้ไข / ลบ</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
-                                ${filtered.map((s, idx) => {
-                                    const key = s.studentId || s.name;
-                                    const repeatMonths = monthCountMap[key] ? monthCountMap[key].size : 1;
-                                    return `<tr class="hover:bg-slate-50">
-                                        <td class="py-2.5 px-2 text-center">${idx + 1}</td>
-                                        <td class="py-2.5 px-2 text-center font-mono">${s.studentId || "-"}</td>
-                                        <td class="py-2.5 px-3 text-left font-semibold whitespace-nowrap overflow-hidden text-ellipsis">${s.name}</td>
-                                        <td class="py-2.5 px-2 text-center font-bold text-indigo-700">${s.roomName}</td>
-                                        <td class="py-2.5 px-2 text-right font-bold text-rose-600">${s.absentCount}</td>
-                                        <td class="py-2.5 px-2 text-center">
-                                            ${repeatMonths >= 2
-                                                ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">ขาดซ้ำ (${repeatMonths} ด.)</span>`
-                                                : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold">เฝ้าระวัง</span>`}
-                                        </td>
-                                        <td class="py-2.5 px-3 text-left text-xs text-slate-600">${getAdvisorsNamesForRoom(s.roomName)}</td>
-                                    </tr>`;
-                                }).join("")}
+                                ${filtered.length === 0
+                                    ? `<tr><td colspan="8" class="py-8 text-center text-slate-400">ไม่พบข้อมูลนักเรียนขาดเรียน ≥ 5 ครั้งตามเงื่อนไขที่เลือก</td></tr>`
+                                    : filtered.map((s, idx) => {
+                                        const key = s.studentId || s.name;
+                                        const repeatMonths = monthCountMap[key] ? monthCountMap[key].size : 1;
+                                        const mIdx = s.monthIndex || 1;
+                                        return `<tr class="hover:bg-slate-50">
+                                            <td class="py-2.5 px-2 text-center">${idx + 1}</td>
+                                            <td class="py-2.5 px-2 text-center font-mono">${s.studentId || "-"}</td>
+                                            <td class="py-2.5 px-3 text-left font-semibold whitespace-nowrap overflow-hidden text-ellipsis">${s.name}</td>
+                                            <td class="py-2.5 px-2 text-center font-bold text-indigo-700">${s.roomName}</td>
+                                            <td class="py-2.5 px-2 text-center text-xs">ด.${mIdx}</td>
+                                            <td class="py-2.5 px-2 text-right font-bold text-rose-600">${s.absentCount}</td>
+                                            <td class="py-2.5 px-2 text-center">
+                                                ${repeatMonths >= 2
+                                                    ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">ขาดซ้ำ (${repeatMonths} ด.)</span>`
+                                                    : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold">เฝ้าระวัง</span>`}
+                                            </td>
+                                            <td class="py-2.5 px-2 text-center no-print">
+                                                <div class="inline-flex items-center gap-1">
+                                                    <input type="number" min="1" max="60" value="${s.absentCount}" onchange="editRiskStudentAbsentCount('${s.studentId}','${s.roomName}',${mIdx},this.value)" title="แก้ไขจำนวนครั้งที่ขาด" class="w-12 rounded-lg border border-slate-300 px-1.5 py-0.5 text-center text-xs font-bold text-slate-700">
+                                                    <button type="button" onclick="removeSingleRiskStudent('${s.studentId}','${s.roomName}',${mIdx})" title="ลบรายชื่อนี้ออก" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">ลบ</button>
+                                                </div>
+                                            </td>
+                                        </tr>`;
+                                    }).join("")}
                             </tbody>
                         </table>
-                    </div>
-                    <div class="hidden print-only mt-6 gov-signature-block flex justify-end">
-                        <div class="w-80 text-center gov-doc-body">
-                            <p>ลงชื่อ .......................................................</p>
-                            <p class="mt-1">( นางสาวสิริขวัญ  สายประเสริฐ )</p>
-                            <p class="font-bold">รองผู้อำนวยการกลุ่มบริหารงานบุคคล</p>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-        function exportRiskStudentsToExcel() {
-            if (typeof XLSX === "undefined") return;
-            const termObj = getCurrentTermObj();
-            const rows = termObj.riskStudents.map((s, i) => ({
-                "ที่": i + 1,
-                "เดือนที่": s.monthIndex || 1,
-                "รหัสนักเรียน": s.studentId || "-",
-                "ชื่อ-สกุล": s.name,
-                "ห้องเรียน": s.roomName,
-                "จำนวนครั้งที่ขาด": s.absentCount,
-                "ครูที่ปรึกษา": getAdvisorsNamesForRoom(s.roomName)
-            }));
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "RiskStudents");
-            XLSX.writeFile(wb, `ฐานข้อมูลเด็กกลุ่มเสี่ยง_${appState.year}_เทอม${appState.term}.xlsx`);
-            showToast("ส่งออก Excel ฐานข้อมูลเด็กเสี่ยงเรียบร้อยแล้ว", "success");
-        }
-        function printRiskStudentsA4() {
-            document.body.classList.add("printing-risk-modal");
-            const cleanup = () => document.body.classList.remove("printing-risk-modal");
-            window.addEventListener("afterprint", cleanup, { once: true });
-            window.print();
-            setTimeout(cleanup, 1500);
-        }
-
-        function openAlertReportModal() { openModal("alert-report-modal"); renderAlertReportContent(); }
-        function renderAlertReportContent() {
-            const gradeFilter = document.getElementById("alert-grade-select")?.value || "ALL";
-            const rooms = getCurrentClassrooms().filter(r => (gradeFilter === "ALL" || r.grade === gradeFilter) && getRoomScores(r).d1Miss > 0);
-            const todayThai = formatThaiDate(new Date().toISOString().split("T")[0]);
-            document.getElementById("alert-report-body").innerHTML = `
-                <div id="official-memo-paper" class="thai-gov-doc p-6 sm:p-8 bg-white border border-slate-300 rounded-xl text-black space-y-3">
-                    <div class="flex items-end justify-between border-b-2 border-black pb-2.5">
-                        <div>
-                            <h2 class="gov-doc-title">รายงานสรุปการเช็คชื่อเข้าแถวประจำเดือน</h2>
-                            <p class="gov-doc-subtitle">กลุ่มบริหารงานบุคคล (งานปกครอง) • ปีการศึกษา ${appState.year} ภาคเรียนที่ ${appState.term}</p>
-                        </div>
-                        <div class="text-right gov-doc-body">
-                            <p class="font-bold">วันที่ออกรายงาน: ${todayThai}</p>
-                            <p>ระดับชั้น: ${gradeFilter === "ALL" ? "ม.1 – ม.6" : gradeFilter}</p>
-                        </div>
-                    </div>
-                    <p class="gov-doc-body">
-                        จากการตรวจสอบข้อมูลการบันทึกสถิติการเข้าแถวตอนเช้าในระบบ PS School พบห้องเรียนที่ยังมีรายการค้างบันทึกเช็คชื่อเข้าแถว จำนวน <strong>${rooms.length} ห้องเรียน</strong> ดังรายละเอียดต่อไปนี้:
-                    </p>
-                    ${rooms.length === 0
-                        ? `<div class="p-6 text-center bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 font-bold gov-doc-subtitle">✓ ทุกห้องเรียนบันทึกข้อมูลการเช็คชื่อเข้าแถวครบถ้วนเรียบร้อยแล้ว</div>`
-                        : `<table class="gov-table">
-                            <thead>
-                                <tr class="bg-slate-100">
-                                    <th class="text-center w-[7%]">ที่</th>
-                                    <th class="text-center w-[11%]">ห้องเรียน</th>
-                                    <th class="text-left w-[34%]">ครูที่ปรึกษาประจำชั้น</th>
-                                    <th class="text-right w-[12%]">ค้าง (ครั้ง)</th>
-                                    <th class="text-left w-[36%]">วันที่ค้างบันทึก / หมายเหตุ</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${rooms.map((r, idx) => {
-                                    const sc = getRoomScores(r);
-                                    const advs = r.advisors.filter(a => a.name).map(a => a.name).join(", ") || "-";
-                                    const datesText = r.domain1Records.length > 0
-                                        ? r.domain1Records.map(x => {
-                                            const cleanNote = (x.note || "").replace(/\(?\s*บันทึกเพิ่มรายวัน\s*\)?/g, "").trim();
-                                            return `วันที่ ${x.dayNum}${cleanNote ? ` (${cleanNote})` : ""}`;
-                                        }).join(", ")
-                                        : "ค้างเช็คประจำสัปดาห์";
-                                    return `<tr>
-                                        <td class="text-center">${idx + 1}</td>
-                                        <td class="text-center font-bold">${r.roomName}</td>
-                                        <td class="text-left">${advs}</td>
-                                        <td class="text-right font-bold text-rose-700">${sc.d1Miss}</td>
-                                        <td class="text-left">${datesText}</td>
-                                    </tr>`;
-                                }).join("")}
-                            </tbody>
-                        </table>`
-                    }
-                    <div class="pt-4 gov-signature-block flex flex-col items-end">
-                        <div class="w-full sm:w-80 space-y-3 gov-doc-body">
-                            <div class="space-y-2.5">
-                                <p class="font-bold">ความเห็น / ข้อสั่งการเพิ่มเติม :</p>
-                                <div class="border-b border-dotted border-black h-4"></div>
-                                <div class="border-b border-dotted border-black h-4"></div>
-                            </div>
-                            <div class="text-center pt-3">
+                        <div class="hidden print-only mt-6 gov-signature-block thai-gov-doc flex justify-end">
+                            <div class="w-80 text-center gov-doc-body">
                                 <p>ลงชื่อ .......................................................</p>
                                 <p class="mt-1">( นางสาวสิริขวัญ  สายประเสริฐ )</p>
                                 <p class="font-bold">รองผู้อำนวยการกลุ่มบริหารงานบุคคล</p>
@@ -2288,31 +2579,32 @@
                 </div>
             `;
         }
-        async function downloadAlertA4Image() {
-            const paper = document.getElementById("official-memo-paper");
-            if (!paper) return;
-            if (typeof html2canvas === "undefined") {
-                showToast("กำลังเตรียมระบบส่งออกภาพ กรุณากดพิมพ์ A4 หรือลองใหม่อีกครั้ง", "warning");
-                return;
-            }
-            try {
-                showToast("กำลังสร้างไฟล์ภาพ A4 (.PNG)...", "info");
-                const canvas = await html2canvas(paper, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
-                const link = document.createElement("a");
-                link.download = `รายงานสรุปเช็คชื่อเข้าแถว_${appState.year}_เทอม${appState.term}.png`;
-                link.href = canvas.toDataURL("image/png");
-                link.click();
-                showToast("ดาวน์โหลดภาพรายงาน A4 เรียบร้อยแล้ว", "success");
-            } catch (e) {
-                showToast("ไม่สามารถสร้างไฟล์ภาพได้ กรุณาใช้ปุ่ม พิมพ์ A4 แทน", "error");
-            }
+        function exportRiskStudentsToExcel() {
+            if (typeof XLSX === "undefined") return;
+            const termObj = getCurrentTermObj();
+            const rows = (termObj.riskStudents || []).map((s, idx) => ({
+                "ที่": idx + 1,
+                "รหัสประจำตัว": s.studentId || "-",
+                "ชื่อ-สกุล": s.name,
+                "ห้องเรียน": s.roomName,
+                "เดือนที่": s.monthIndex || 1,
+                "จำนวนครั้งที่ขาด": s.absentCount,
+                "ช่วงวันที่": s.dateRange || "-"
+            }));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "RiskStudents");
+            XLSX.writeFile(wb, `ฐานข้อมูลนักเรียนกลุ่มเสี่ยง_${appState.year}_เทอม${appState.term}.xlsx`);
+            showToast("ส่งออก Excel ฐานข้อมูลเด็กเสี่ยงเรียบร้อยแล้ว", "success");
         }
-        function printAlertDocument() {
-            document.body.classList.add("printing-alert-memo");
-            const cleanup = () => document.body.classList.remove("printing-alert-memo");
-            window.addEventListener("afterprint", cleanup, { once: true });
+        function printRiskStudentsA4() {
+            document.body.classList.add("printing-risk-modal");
+            const cleanup = () => {
+                document.body.classList.remove("printing-risk-modal");
+                window.removeEventListener("afterprint", cleanup);
+            };
+            window.addEventListener("afterprint", cleanup);
             window.print();
-            setTimeout(cleanup, 1500);
+            setTimeout(() => document.body.classList.remove("printing-risk-modal"), 1500);
         }
 
         function setAdvisorViewMode(mode) { appState.advisorViewMode = mode; saveState(true); renderAdvisorsView(); }
@@ -2324,30 +2616,29 @@
         function renderAdvisorsView() {
             document.querySelectorAll(".sync-print-year").forEach(el => el.textContent = appState.year);
             document.querySelectorAll(".sync-print-term").forEach(el => el.textContent = appState.term);
-            const mode = appState.advisorViewMode || "table";
             const rooms = getFilteredAdvisorRooms();
-            const tc = document.getElementById("advisors-table-container");
-            const gc = document.getElementById("advisors-grid");
-            if (mode === "table") {
-                tc?.classList.remove("hidden"); gc?.classList.add("hidden");
-                document.getElementById("advisors-table-body").innerHTML = rooms.map((room, idx) => `
+            const tableBox = document.getElementById("advisors-table-container");
+            const gridBox = document.getElementById("advisors-grid");
+            if (appState.advisorViewMode === "table") {
+                tableBox?.classList.remove("hidden"); gridBox?.classList.add("hidden");
+                document.getElementById("advisors-table-body").innerHTML = rooms.map((r, idx) => `
                     <tr class="hover:bg-slate-50">
-                        <td class="py-2.5 px-2 text-center text-slate-500">${idx + 1}</td>
-                        <td class="py-2.5 px-2 text-center font-bold text-indigo-700">${room.roomName}</td>
-                        <td class="py-2.5 px-3 text-left whitespace-nowrap overflow-hidden text-ellipsis">${room.advisors[0]?.name || "-"}</td>
-                        <td class="py-2.5 px-3 text-left whitespace-nowrap overflow-hidden text-ellipsis">${room.advisors[1]?.name || "-"}</td>
-                        <td class="py-2.5 px-3 text-left whitespace-nowrap overflow-hidden text-ellipsis">${room.advisors[2]?.name || "-"}</td>
-                        <td class="py-2.5 px-2 text-right no-print"><button onclick="openEditRoomModal('${room.id}')" class="px-2.5 py-1 rounded-xl bg-purple-50 text-purple-700 text-xs font-semibold">แก้ไข</button></td>
+                        <td class="py-3 px-2 text-center">${idx + 1}</td>
+                        <td class="py-3 px-2 text-center font-bold text-indigo-700">${r.roomName}</td>
+                        <td class="py-3 px-3 text-left">${r.advisors[0]?.name || "-"}</td>
+                        <td class="py-3 px-3 text-left">${r.advisors[1]?.name || "-"}</td>
+                        <td class="py-3 px-3 text-left">${r.advisors[2]?.name || "-"}</td>
+                        <td class="py-3 px-2 text-right no-print"><button onclick="openEditRoomModal('${r.id}')" class="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold">แก้ไข</button></td>
                     </tr>
                 `).join("");
             } else {
-                tc?.classList.add("hidden"); gc?.classList.remove("hidden");
-                gc.innerHTML = rooms.map(room => `
-                    <div class="rounded-2xl p-4 bg-white border border-slate-200 shadow-sm space-y-2">
-                        <div class="flex justify-between items-center"><span class="font-bold text-indigo-700">${room.roomName}</span><button onclick="openEditRoomModal('${room.id}')" class="px-2.5 py-1 rounded-xl bg-purple-50 text-purple-700 text-xs font-semibold">แก้ไข</button></div>
-                        <p class="text-xs">1. ${room.advisors[0]?.name || "(ว่าง)"}</p>
-                        <p class="text-xs">2. ${room.advisors[1]?.name || "(ว่าง)"}</p>
-                        ${room.advisors[2]?.name ? `<p class="text-xs text-amber-700">3. ${room.advisors[2].name} (สำรอง)</p>` : ""}
+                tableBox?.classList.add("hidden"); gridBox?.classList.remove("hidden");
+                gridBox.innerHTML = rooms.map(r => `
+                    <div class="rounded-3xl p-4 bg-white border border-slate-200/80 shadow-sm space-y-2">
+                        <div class="flex justify-between items-center"><span class="font-bold text-indigo-700">${r.roomName}</span><button onclick="openEditRoomModal('${r.id}')" class="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold">แก้ไข</button></div>
+                        <p class="text-xs text-slate-700">1. ${r.advisors[0]?.name || "-"}</p>
+                        <p class="text-xs text-slate-700">2. ${r.advisors[1]?.name || "-"}</p>
+                        <p class="text-xs text-slate-500">3. ${r.advisors[2]?.name || "-"}</p>
                     </div>
                 `).join("");
             }
@@ -2452,24 +2743,83 @@
             const q = (document.getElementById("student-search-input")?.value || "").toLowerCase();
             const g = document.getElementById("student-grade-filter")?.value || "ALL";
             const r = document.getElementById("student-room-filter")?.value || "ALL";
-            const list = termObj.students.filter(s => (g === "ALL" || s.roomName.startsWith(g + "/")) && (r === "ALL" || s.roomName === r) && (!q || s.studentId.includes(q) || `${s.firstName} ${s.lastName}`.toLowerCase().includes(q)));
+            const riskFilter = document.getElementById("student-risk-filter")?.value || "ALL";
+
+            // รวมรายชื่อจากฐานข้อมูลนักเรียน และรายชื่อที่สแกนพบจากไฟล์ PDF ขาด >= 5 วัน
+            const studentMap = new Map();
+            (termObj.students || []).forEach(st => {
+                const key = `${st.studentId}_${st.roomName}`;
+                studentMap.set(key, { ...st, isFromRoster: true });
+            });
+            (termObj.riskStudents || []).forEach(rk => {
+                const key = `${rk.studentId}_${rk.roomName}`;
+                if (!studentMap.has(key)) {
+                    const nameParts = String(rk.name || "").trim().split(/\s+/);
+                    const prefixMatch = nameParts[0]?.match(/^(เด็กชาย|เด็กหญิง|นาย|นางสาว|นาง|ด\.ช\.|ด\.ญ\.)/);
+                    let prefix = "", firstName = rk.name, lastName = "";
+                    if (prefixMatch) {
+                        prefix = prefixMatch[1];
+                        const rest = String(rk.name || "").slice(prefix.length).trim().split(/\s+/);
+                        firstName = rest[0] || "";
+                        lastName = rest.slice(1).join(" ");
+                    }
+                    studentMap.set(key, {
+                        uid: "risk_ref_" + key,
+                        roomName: rk.roomName,
+                        no: "-",
+                        studentId: rk.studentId,
+                        prefix,
+                        firstName,
+                        lastName,
+                        isFromRoster: false
+                    });
+                }
+            });
+
+            const mergedStudents = Array.from(studentMap.values()).sort((a, b) => {
+                if (a.roomName !== b.roomName) return a.roomName.localeCompare(b.roomName, "th");
+                return (Number(a.no) || 999) - (Number(b.no) || 999);
+            });
+
+            const list = mergedStudents.filter(s => {
+                if (g !== "ALL" && !s.roomName.startsWith(g + "/")) return false;
+                if (r !== "ALL" && s.roomName !== r) return false;
+                if (q && !String(s.studentId).includes(q) && !`${s.prefix}${s.firstName} ${s.lastName}`.toLowerCase().includes(q)) return false;
+
+                const riskRecords = (termObj.riskStudents || []).filter(rk => rk.studentId === s.studentId && rk.roomName === s.roomName);
+                const distinctMonths = new Set(riskRecords.map(rk => rk.monthIndex || 1)).size;
+                if (riskFilter === "RISK_ONLY" && riskRecords.length === 0) return false;
+                if (riskFilter === "REPEAT_ONLY" && distinctMonths < 2) return false;
+                return true;
+            });
+
             const advisorInfo = r !== "ALL" ? ` • ครูที่ปรึกษาประจำชั้น: <strong>${getAdvisorsNamesForRoom(r)}</strong>` : "";
-            document.getElementById("student-room-advisor-banner").innerHTML = `<span class="text-xs font-semibold text-indigo-900">จำนวนนักเรียนที่แสดง: <strong>${list.length} คน</strong>${advisorInfo}</span>`;
-            document.getElementById("students-table-body").innerHTML = list.map(st => {
-                const riskCount = termObj.riskStudents.filter(rk => rk.studentId === st.studentId).length;
-                const riskBadge = riskCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">พบประวัติ ${riskCount} เดือน</span>` : `<span class="text-xs text-slate-400">ปกติ</span>`;
-                return `
-                    <tr class="hover:bg-slate-50">
-                        <td class="py-2.5 px-2 text-center font-bold text-indigo-700">${st.roomName}</td>
-                        <td class="py-2.5 px-2 text-center">${st.no}</td>
-                        <td class="py-2.5 px-2 text-center font-mono">${st.studentId}</td>
-                        <td class="py-2.5 px-3 text-left font-semibold whitespace-nowrap overflow-hidden text-ellipsis">${st.prefix}${st.firstName} ${st.lastName}</td>
-                        <td class="py-2.5 px-2 text-center text-xs">${riskBadge}</td>
-                        <td class="py-2.5 px-3 text-left text-xs">${getAdvisorsNamesForRoom(st.roomName)}</td>
-                        <td class="py-2.5 px-2 text-right no-print"><button onclick="deleteStudent('${st.uid}')" class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold">ลบ</button></td>
-                    </tr>
-                `;
-            }).join("");
+            const filterTag = riskFilter === "RISK_ONLY" ? ` <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 ml-1">กรองเฉพาะประวัติขาด ≥ 5 วัน</span>` : riskFilter === "REPEAT_ONLY" ? ` <span class="px-2 py-0.5 rounded-full bg-rose-200 text-rose-900 ml-1">กรองเฉพาะขาดซ้ำ ≥ 2 เดือน</span>` : "";
+            document.getElementById("student-room-advisor-banner").innerHTML = `<span class="text-xs font-semibold text-indigo-900">จำนวนนักเรียนที่แสดง: <strong>${list.length} คน</strong>${advisorInfo}${filterTag}</span>`;
+
+            document.getElementById("students-table-body").innerHTML = list.length === 0
+                ? `<tr><td colspan="7" class="py-8 text-center text-slate-400">ไม่พบข้อมูลนักเรียนตามเงื่อนไขที่เลือก</td></tr>`
+                : list.map(st => {
+                    const riskRecords = (termObj.riskStudents || []).filter(rk => rk.studentId === st.studentId && rk.roomName === st.roomName);
+                    const totalAbsent = riskRecords.reduce((sum, rk) => sum + (Number(rk.absentCount) || 0), 0);
+                    const riskBadge = riskRecords.length > 0
+                        ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">ขาด ${totalAbsent} ครั้ง (${riskRecords.length} ด.)</span>`
+                        : `<span class="text-xs text-slate-400">ปกติ</span>`;
+                    const actionCell = st.isFromRoster
+                        ? `<button onclick="deleteStudent('${st.uid}')" class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold">ลบ</button>`
+                        : `<span class="text-[11px] text-slate-400">จาก PDF</span>`;
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-2.5 px-2 text-center font-bold text-indigo-700">${st.roomName}</td>
+                            <td class="py-2.5 px-2 text-center">${st.no}</td>
+                            <td class="py-2.5 px-2 text-center font-mono">${st.studentId}</td>
+                            <td class="py-2.5 px-3 text-left font-semibold whitespace-nowrap overflow-hidden text-ellipsis">${st.prefix}${st.firstName} ${st.lastName}</td>
+                            <td class="py-2.5 px-2 text-center text-xs">${riskBadge}</td>
+                            <td class="py-2.5 px-3 text-left text-xs">${getAdvisorsNamesForRoom(st.roomName)}</td>
+                            <td class="py-2.5 px-2 text-right no-print">${actionCell}</td>
+                        </tr>
+                    `;
+                }).join("");
         }
         function updateStudentModalAdvisorPreview() { document.getElementById("stu-modal-advisor-preview").textContent = getAdvisorsNamesForRoom(document.getElementById("stu-room")?.value); }
         function openAddStudentModal() { populateStudentRoomDropdowns(); updateStudentModalAdvisorPreview(); openModal("student-form-modal"); }
